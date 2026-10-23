@@ -41,30 +41,39 @@ public abstract class MixinPalettedContainer<T> implements IPalettedContainer {
      * reference, so the pair is published atomically. A plain value field next to a volatile Data
      * field is NOT equivalent - two concurrent fillers can interleave and leave the Data
      * reference paired with another section's value, which would hand back a wrong block. The
-     * holder is allocated once per uniform Data generation, not per read, so the hot path stays
-     * one volatile load, one identity check and one plain load.
+     * holder is allocated on uniform cache misses rather than on every block lookup.
      *
      * Only uniform sections (zero-bit storage + single-entry palette) are cached; heterogeneous
      * ones never allocate and fall through to the vanilla lookup.
      *
-     * Identity is a valid key because a uniform section cannot change value under a stable Data:
+     * Outside read(), a uniform section cannot change value under a stable Data:
      * ZeroBitStorage#set/getAndSet are validated no-ops that require value 0, so any real change
      * overflows the palette and routes through PaletteResize#onResize, which installs a fresh
      * Data. The one exception is read(), whose createOrReuseData returns the *same* Data when
      * the incoming bit count maps to the current Configuration and then overwrites palette and
-     * raw storage in place - hence the explicit hook below. onResize stays as a second guard.
+     * raw storage in place. Each read boundary therefore advances an identity generation,
+     * which is included in every cache entry. A delayed filler from an earlier generation
+     * can publish its entry, but subsequent readers reject it. The final boundary runs
+     * before release() on both normal and exceptional exits. onResize stays as a second guard.
      * The set/getAndSet/getAndSetUnchecked hooks this mixin used to carry were provably
      * redundant (zero-bit storage cannot be written) and cost an injected call per block write.
      */
     @Unique private volatile UniformPaletteCache<T> lomka$uniform;
+    @Unique private volatile Object lomka$uniformGeneration = new Object();
 
     @Unique
     private void lomka$invalidateUniform() {
+        this.lomka$uniformGeneration = new Object();
         this.lomka$uniform = null;
     }
 
     @Inject(method = "read", at = @At("HEAD"))
     private void lomka$invalidateBeforeRead(CallbackInfo ci) {
+        this.lomka$invalidateUniform();
+    }
+
+    @Inject(method = "read", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/PalettedContainer;release()V"))
+    private void lomka$invalidateAfterRead(CallbackInfo ci) {
         this.lomka$invalidateUniform();
     }
 
@@ -76,10 +85,11 @@ public abstract class MixinPalettedContainer<T> implements IPalettedContainer {
     @Override
     @Unique
     public Object lomka$uniformValue() {
+        Object generation = this.lomka$uniformGeneration;
         PalettedContainer.Data<T> d = this.data;
         UniformPaletteCache<T> cached = this.lomka$uniform;
 
-        if (cached != null && cached.data() == d) {
+        if (cached != null && cached.generation() == generation && cached.data() == d) {
             return cached.value();
         }
 
@@ -88,7 +98,7 @@ public abstract class MixinPalettedContainer<T> implements IPalettedContainer {
         }
 
         T value = d.palette().valueFor(0);
-        this.lomka$uniform = new UniformPaletteCache<>(d, value);
+        this.lomka$uniform = new UniformPaletteCache<>(d, value, generation);
 
         return value;
     }
@@ -96,7 +106,7 @@ public abstract class MixinPalettedContainer<T> implements IPalettedContainer {
     /**
      * @author Starlev
      * @reason Caches the value of zero-bit uniform palettes (air, deep stone, ocean water) so a
-     *         read costs one volatile load, an identity check and a plain load, skipping the
+     *         read checks the Data and read-generation identities, skipping the
      *         quadrimorphic Palette#valueFor dispatch and BitStorage#get bit arithmetic. The pair
      *         lives in one immutable holder so concurrent fillers cannot publish a mismatched
      *         Data/value combination. Non-uniform sections take the exact vanilla path.
@@ -106,17 +116,18 @@ public abstract class MixinPalettedContainer<T> implements IPalettedContainer {
      */
     @Overwrite
     public T get(int index) {
+        Object generation = this.lomka$uniformGeneration;
         PalettedContainer.Data<T> d = this.data;
         UniformPaletteCache<T> cached = this.lomka$uniform;
 
-        if (cached != null && cached.data() == d) {
+        if (cached != null && cached.generation() == generation && cached.data() == d) {
             return cached.value();
         }
 
         T value = d.palette().valueFor(d.storage().get(index));
 
         if (d.storage().getBits() == 0 && d.palette().getSize() == 1) {
-            this.lomka$uniform = new UniformPaletteCache<>(d, value);
+            this.lomka$uniform = new UniformPaletteCache<>(d, value, generation);
         }
 
         return value;

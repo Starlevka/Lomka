@@ -34,10 +34,8 @@ public abstract class MixinChunkStatus {
 
 	/**
 	 * @author Starlev
-	 * @reason Caches the FULL->EMPTY status chain. Since 1.21 ChunkGenerationTask.scheduleNextLayer
-	 *         rebuilds a fresh ArrayList on every layer of every chunk generation task (8-10 lists
-	 *         per chunk during loading bursts), the allocation churn shows up on the worldgen threads.
-	 *         The chain is static after registration, so a single cached list is returned instead.
+	 * @reason Copies a private status-chain template instead of rebuilding and reversing it.
+	 *         Every caller receives an independent mutable list, preserving vanilla ownership.
 	 */
 	@Overwrite
 	public static List<ChunkStatus> getStatusList() {
@@ -52,6 +50,6 @@ public abstract class MixinChunkStatus {
 			Collections.reverse(list);
 			lomka$cachedStatusList = list;
 		}
-		return list;
+		return new ArrayList<>(list);
 	}
 }

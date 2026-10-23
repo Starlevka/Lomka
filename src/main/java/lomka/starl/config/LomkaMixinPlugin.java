@@ -233,13 +233,24 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
     @Override public void onLoad(String configPath) {
         // joml.fastmath must be set before org.joml.Math is initialized (vanilla MatrixUtil/GivensParameters + any mod using JOML)
-        // null-check respects explicit -Djoml.fastmath=false user override
+        // speeds-up sodium's models
+        // Every property below keeps a null-check so an explicit -Djoml...=false on the command line wins.
+        // org.joml.Math consults SIN_LOOKUP only inside its FASTMATH branch, so joml.fastmath is the
+        // load-bearing one: setting it to false alone restores java.lang.Math for all three.
+        //? if >=1.17 {
         if (System.getProperty("joml.fastmath") == null) {
             System.setProperty("joml.fastmath", "true");
         }
+
+        if (System.getProperty("joml.sinLookup") == null) {
             System.setProperty("joml.sinLookup", "true");
-        if (System.getProperty("joml.sinLookup.bits") == null)
+        }
+
+        if (System.getProperty("joml.sinLookup.bits") == null) {
             System.setProperty("joml.sinLookup.bits", "11");
+        }
+
+        //?}
         lomka$loadOptions();
     }
     @Override public void preApply(String targetClass, org.objectweb.asm.tree.ClassNode classNode, String mixinClass, IMixinInfo mixinInfo) {}

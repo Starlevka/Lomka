@@ -27,7 +27,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,42 +53,23 @@ public abstract class MixinBlockStateBase {
 
     /**
      * @author Starlev
-     * @reason Replaces polymorphic Block.getCollisionShape dispatch with the per-state shape
-     *         BlockStateBase.Cache already holds - but only for queries that cannot observe
-     *         anything the cached shape was not built from. The cache is filled once, in the
-     *         Cache constructor, from (EmptyBlockGetter.INSTANCE, BlockPos.ZERO,
-     *         CollisionContext.empty()), and vanilla only ever reads it from the two-argument
-     *         BlockState#getCollisionShape(BlockGetter, BlockPos), which supplies exactly that
-     *         context. The three-argument overload used by entity collision delegates
-     *         unconditionally instead, so serving the cache for an entity context deletes any
-     *         block whose collision shape varies per entity - and modded blocks break in ways
-     *         that look unrelated to collision: Create's CrushingWheelControllerBlock returns an
-     *         empty shape for the entity it is currently crushing, and with a solid controller
-     *         the item can never be shoved past the intake threshold, so the wheel spins and
-     *         crushes nothing. Twenty-one Create blocks override getCollisionShape and none of
-     *         them declares hasDynamicShape, so the cache exists for all of them.
-     *
-     *         The gate is the one predicate that is exact on every version we build: the empty
-     *         sentinels are all EntityCollisionContext with a null entity (EntityCollisionContext.EMPTY,
-     *         and Empty.WITHOUT/WITH_FLUID_COLLISIONS from 1.21.11), CollisionContext.of and
-     *         MinecartCollisionContext carry one, and the 26.2+ PositionCollisionContext does not
-     *         extend EntityCollisionContext at all - so it lands on the dispatch path, which is what
-     *         a position-sensitive shape needs. Entity collision therefore always dispatches now;
-     *         the fluidState carve-out stays because LiquidBlock overrides getCollisionShape
-     *         without declaring hasDynamicShape either.
+     * @reason Reuses vanilla's per-state shape only for its exact empty-context singleton,
+     *         matching the context used to build the cache and the two-argument overload.
+     *         A null entity does not identify an empty context: placement, position and modded
+     *         contexts can still change collision behavior. They retain block dispatch, as does
+     *         the separate fluid-collision empty context. Fluid-bearing states also dispatch.
      */
     @Overwrite
     public VoxelShape getCollisionShape(BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean contextFree = !(context instanceof EntityCollisionContext entityContext)
-                || entityContext.getEntity() == null;
-
-//? if >=1.20 {
-    boolean fluidFree = this.fluidState.isEmpty();
-    //? } else {
-    /*boolean fluidFree = this.getFluidState().isEmpty();
-    *///?}
-        return this.cache != null && fluidFree && contextFree
-                ? this.cache.collisionShape
-                : ((InvokerBlockBehaviour) (Object) this.getBlock()).invokeGetCollisionShape(this.asState(), level, pos, context);
+        if (this.cache != null && context == CollisionContext.empty()
+                //? if >=1.20 {
+                && this.fluidState.isEmpty()
+                //?} else {
+                /*&& this.getFluidState().isEmpty()
+                *///?}
+        ) {
+            return this.cache.collisionShape;
+        }
+        return ((InvokerBlockBehaviour) (Object) this.getBlock()).invokeGetCollisionShape(this.asState(), level, pos, context);
     }
 }

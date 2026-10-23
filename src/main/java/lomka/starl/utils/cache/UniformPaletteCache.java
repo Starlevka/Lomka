@@ -22,7 +22,7 @@ package lomka.starl.utils.cache;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
 /**
- * Immutable {@code (Data, value)} pair for the uniform-section cache.
+ * Immutable {@code (Data, value, generation)} entry for the uniform-section cache.
  *
  * <p>The pair has to be published atomically: a reader that observes a cached {@code data}
  * reference must observe the value that belongs to it. Splitting the two across a volatile
@@ -38,12 +38,14 @@ import net.minecraft.world.level.chunk.PalettedContainer;
  * leaving {@code data == D1} paired with {@code value == V2}, so a subsequent read returns another
  * section's value. One immutable holder behind a single volatile reference removes the
  * interleaving entirely: the record's final fields carry the JMM final-field guarantee, so any
- * thread that sees the reference also sees a fully initialised pair.
+ * thread that sees the reference also sees a fully initialised pair. The generation is
+ * captured before reading Data and changes at both boundaries of an in-place read. An old
+ * filler may publish after invalidation, but its generation never matches a later read.
  *
  * <p>Storing the value on {@code PalettedContainer.Data} itself would be allocation-free and one
  * load shorter, but {@code Data} is a {@code private static record} in every supported version, so
  * that needs a second mixin on a final nested type plus access widening on all ten variants for a
  * single dependent load. Not worth it.
  */
-public record UniformPaletteCache<T>(PalettedContainer.Data<T> data, T value) {
+public record UniformPaletteCache<T>(PalettedContainer.Data<T> data, T value, Object generation) {
 }
