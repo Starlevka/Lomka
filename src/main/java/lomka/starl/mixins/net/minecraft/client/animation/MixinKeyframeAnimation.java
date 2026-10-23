@@ -54,7 +54,7 @@ import org.spongepowered.asm.mixin.Unique;
  * Only for the versions where the vanilla allocation exists: vanilla used a field up to
  * 1.21.8, so this mixin's own field replaces it on 1.21.9+ and shadows it below.
  */
-@Mixin(KeyframeAnimation.class)
+@Mixin(value = KeyframeAnimation.class, priority = 500)
 public abstract class MixinKeyframeAnimation {
 
     @Shadow private List<IKeyframeAnimationEntry> entries;

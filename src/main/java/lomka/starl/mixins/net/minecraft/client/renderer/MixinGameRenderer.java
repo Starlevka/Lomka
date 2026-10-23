@@ -33,7 +33,6 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class MixinGameRenderer {
 
     @Shadow @Final private Camera mainCamera;
-
     @Shadow @Final private LevelRenderState levelRenderState;
 
     /**

@@ -110,7 +110,7 @@ Fabric loader `>= 0.19.0`, no Fabric API dependency. Mappings: Mojang official e
 src/main/java/lomka/
   Lomka.java            # unified entrypoint + loader adapters (fabric/forge/neoforge constants)
   starl/config/         # LomkaMixinPlugin (runtime toggles)
-  starl/duck/           # duck interfaces (IBitSetDiscreteVoxelShape, IGlyphSource)
+  starl/duck/           # duck interfaces (IBitSetDiscreteVoxelShape, IFrameBufferCacheKey)
   starl/mixins/         # mirrors MC internal structure; accessor/ for @Accessor/@Invoker
   starl/utils/cache/    # GlStateCache, UniformSection (PalettedContainer uniform-value holder)
   starl/utils/constants/ # DirectionTables (Direction clockwise/counter-clockwise LUTs)

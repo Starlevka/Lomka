@@ -180,12 +180,12 @@ public abstract class MixinDynamicUniformStorage<T extends DynamicUniformStorage
             this.resizeBuffers(newCapacity);
         }
 
-        int offset = this.nextBlock * this.blockSize;
+        int offset              = this.nextBlock * this.blockSize;
         GpuBuffer currentBuffer = this.ringBuffer.currentBuffer();
-        GpuBufferSlice written = this.lomka$mapWrite(currentBuffer, offset, t0);
+        GpuBufferSlice written  = this.lomka$mapWrite(currentBuffer, offset, t0);
 
         ++this.nextBlock;
-        this.lastUniform = t0;
+        this.lastUniform     = t0;
         this.lomka$lastSlice = written;
         return written;
     }
@@ -241,8 +241,8 @@ public abstract class MixinDynamicUniformStorage<T extends DynamicUniformStorage
             }
         }
 
-        this.nextBlock += at.length;
-        this.lastUniform = at[at.length - 1];
+        this.nextBlock      += at.length;
+        this.lastUniform     = at[at.length - 1];
         this.lomka$lastSlice = slices[at.length - 1];
         return slices;
     }

@@ -36,11 +36,27 @@ public abstract class MixinDirect<T> {
 
 	/**
 	 * @author Starlev
-	 * @reason Avoids materialising a Set.copyOf for tiny direct holder sets.
-	 * 		   Measured on JDK 25 over hit+miss probes: a linear scan beats the cached
-	 * 		   immutable-set lookup for sets up to 8 elements (roughly 1.5-2.5x faster,
-	 * 		   still ~2x on misses at n=8), roughly ties at 10-12 and loses from 16 up.
-	 * 		   Larger sets keep the lazy Set cache.
+	 * @reason Avoids materialising a Set.copyOf for tiny direct holder sets, which is the
+	 * 		   common shape: HolderSet.direct(singleHolder) is what Ingredient.of(ItemLike),
+	 * 		   Repairable and Equippable#setAllowedEntities all build, so most instances of
+	 * 		   this class in a running game hold exactly one holder. Sets past the threshold
+	 * 		   fall through to the lazy Set cache unchanged.
+	 *
+	 * 		   The threshold is not arbitrary and is not "where the scan gets slow" - a
+	 * 		   linear scan gets monotonically slower and the Set lookup stays flat, so
+	 * 		   there is a real crossover. It sits lower than this constant. See the
+	 * 		   HolderSetDirectBench section in scripts/bench/README.md for the measured
+	 * 		   curve, the reproducibility check and the fixture caveats; the figures are
+	 * 		   deliberately not repeated here.
+	 *
+	 * 		   Two things that measurement settled, and that are worth knowing before
+	 * 		   anyone reworks this:
+	 * 		   - Past the threshold this runs vanilla's own body verbatim, so the larger-set
+	 * 		     side cannot lose; it is only ever a question of the linear scan versus the
+	 * 		     cached set lookup on small sets.
+	 * 		   - The win on small sets is on hits. On misses the scan has to walk the whole
+	 * 		     list while the set pays one hash, so a hit-poor caller loses. Whether that
+	 * 		     matters depends on the caller's hit rate, which is not knowable from here.
 	 */
 	@Overwrite
 	public boolean contains(Holder<T> holder) {

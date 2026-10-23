@@ -129,7 +129,7 @@ public abstract class MixinDynamicGpuDataStorageMapped<T extends DynamicGpuDataS
         }
 
         ++this.nextBlock;
-        this.lastData = gpuData;
+        this.lastData        = gpuData;
         this.lomka$lastSlice = written;
         return written;
     }
@@ -168,7 +168,7 @@ public abstract class MixinDynamicGpuDataStorageMapped<T extends DynamicGpuDataS
             for (int j = 0; j < dataArray.length; ++j) {
                 T data = dataArray[j];
                 int elementOffset = j * this.blockSize;
-                slices[j] = currentBuffer.slice((long) (baseOffset + elementOffset), (long) this.blockSize);
+                slices[j]         = currentBuffer.slice((long) (baseOffset + elementOffset), (long) this.blockSize);
                 byteBuffer.position(elementOffset);
                 data.write(byteBuffer);
             }

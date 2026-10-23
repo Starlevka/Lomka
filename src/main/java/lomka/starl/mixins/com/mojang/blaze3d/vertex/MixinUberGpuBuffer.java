@@ -38,7 +38,7 @@ public abstract class MixinUberGpuBuffer {
     @Redirect(
             method = "uploadStagedAllocations",
             slice = @Slice(from = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectOpenHashMap;entrySet()Lit/unimi/dsi/fastutil/objects/ObjectSet;")),
-            at =@At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;iterator()Lit/unimi/dsi/fastutil/objects/ObjectIterator;"),
+            at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;iterator()Lit/unimi/dsi/fastutil/objects/ObjectIterator;"),
             require = 1, expect = 1, allow = 1
     )
     private ObjectIterator<?> lomka$fastStagedEntries(ObjectSet<?> entries) {

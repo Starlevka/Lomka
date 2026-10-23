@@ -47,7 +47,7 @@ import org.spongepowered.asm.mixin.Unique;
  * which only exists before the 1.21.6 bake rework, and that mixin is `require = 0` on newer
  * versions. No competitor touches Entry#apply.
  */
-@Mixin(targets = "net.minecraft.client.animation.KeyframeAnimation$Entry")
+@Mixin(targets = "net.minecraft.client.animation.KeyframeAnimation$Entry", priority = 500)
 public abstract class MixinEntry implements IKeyframeAnimationEntry {
 
     @Shadow public abstract void apply(float secondsSinceStart, float targetScale, Vector3f scratch);
