@@ -163,34 +163,22 @@ if (loader == Loader.Forge && parsed >= "1.19") {
 		}
 	}
 
-	// Dev artifacts are deleted as soon as the shipped jar exists - but **not** on the moddev-based
-	// loaders, where the pre-reobf jar is a build input.
-	//
-	// `devlibs` is the plugins' scratch area: Loom puts the dev jar *and* a pre-remap sources jar
-	// there, moddev puts the pre-reobf jar there, and the last of those carries the very same file
-	// name as the shippable jar - a worse trap than a `-dev` suffix. Deleting it breaks the Forge
-	// builds outright, though: `RemapJar.input` is wired as a plain `File`, not a provider, so Gradle
-	// infers no task dependency, and the build then fails with "Input file does not exist" instead of
-	// re-running `jar`. Loom passes a provider, so there the deletion is safe.
-	//
-	// Either way nothing dev-ish is left in `build/libs`, which is the directory anything (a person,
-	// an AI, `publish.py`) is supposed to take an artifact from.
 	val dropDevArtifacts = tasks.register("dropDevArtifacts") {
 		group = "build"
 		description = "Deletes dev jars so build/libs holds only shippable artifacts"
-		// The files are removed from outside Gradle's up-to-date bookkeeping (a previous run, a clean
-		// IDE, a manual delete), so there is no input to track: always run.
 		outputs.upToDateWhen { false }
+		mustRunAfter(tasks.named(loader.sourcesJarTask))
+		if (loader == Loader.Forge) {
+			mustRunAfter("reobfJar")
+		}
 		doLast {
 			val devlibs = layout.buildDirectory.dir("devlibs").get().asFile
-			if (loader is Loader.FabricLike) {
-				devlibs.listFiles()?.forEach {
-					if (it.isFile) {
-						delete(it)
-						logger.lifecycle("Removed dev artifact: devlibs/{}", it.name)
-					}
-				}
+
+			if (devlibs.isDirectory) {
+				delete(devlibs)
+				logger.lifecycle("Removed dev artifact directory: devlibs/")
 			}
+
 			layout.buildDirectory.dir("libs").get().asFile
 				.listFiles { file -> file.isFile && file.name.endsWith("-dev.jar") }
 				?.forEach {
@@ -200,11 +188,14 @@ if (loader == Loader.Forge && parsed >= "1.19") {
 		}
 	}
 	tasks.named(loader.jarTask) { finalizedBy(dropDevArtifacts) }
+	tasks.named(loader.sourcesJarTask) { finalizedBy(dropDevArtifacts) }
 
 	tasks.register<Copy>("buildAndCollect") {
 		group = "build"
 		description = "Builds mod jars and copies results to `build/libs/{project}/`"
-		from(tasks.named<Jar>(loader.jarTask).flatMap { it.archiveFile })
+		// Legacy ModDev moves the named jar to devlibs; collect the SRG-remapped output instead.
+		val binaryTask = if (loader == Loader.Forge) "reobfJar" else loader.jarTask
+		from(tasks.named<Jar>(binaryTask).flatMap { it.archiveFile })
 		from(tasks.named<Jar>(loader.sourcesJarTask).flatMap { it.archiveFile })
 		into(rootProject.layout.buildDirectory.dir("libs/${sc.current.project}"))
 	}

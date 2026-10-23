@@ -38,6 +38,9 @@ configurations.all {
 }
 
 dependencies {
+    if (sc.current.parsed >= "1.21.4") {
+        compileOnly("io.github.llamalad7:mixinextras-fabric:0.5.3")
+    }
 	minecraft("com.mojang:minecraft:${prop("deps.minecraft")}")
 	mappings(loom.layered { officialMojangMappings() })
 	modImplementation("net.fabricmc:fabric-loader:${prop("deps.fabric-loader")}")
