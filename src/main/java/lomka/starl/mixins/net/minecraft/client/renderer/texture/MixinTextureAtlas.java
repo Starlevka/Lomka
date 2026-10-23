@@ -107,6 +107,8 @@ public abstract class MixinTextureAtlas {
 
     @Unique private GpuDevice lomka$device;
     @Unique private @Nullable Supplier<String> lomka$animateLabelSupplier;
+    @Unique private int[] lomka$dirty;
+    @Unique private int   lomka$dirtyCount;
 
     /**
      * Captures the GPU device once at construction so animation uploads avoid the
@@ -119,36 +121,66 @@ public abstract class MixinTextureAtlas {
 
     /**
      * @author Starlev
-     * @reason Ticks every animation state once and hands the upload off to the batched
-     *         render-pass path, avoiding per-frame draw-pass setup for the atlas.
+     * @reason Ticks every animation state once while collecting the states that need
+     *         drawing, so the scan and the per-mip draw loops share one index list
+     *         instead of re-testing every state on every pass.
      */
     @Overwrite
     public void cycleAnimationFrames() {
         List<SpriteContents.AnimationState> states = this.animatedTexturesStates;
-        for (int i = 0, n = states.size(); i < n; i++) {
-            states.get(i).tick();
+        int count = states.size();
+        int[] dirty = this.lomka$dirty;
+        if (dirty == null || dirty.length < count) {
+            dirty = new int[count];
+            this.lomka$dirty = dirty;
         }
-        this.uploadAnimationFrames();
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            SpriteContents.AnimationState state = states.get(i);
+            state.tick();
+            if (state.needsToDraw()) {
+                dirty[n++] = i;
+            }
+        }
+        this.lomka$dirtyCount = n;
+        if (n != 0) {
+            this.lomka$drawDirty();
+        }
     }
 
     /**
      * @author Starlev
-     * @reason Keeps the atlas upload work on the custom render-pass path so animation
-     *         draws stay fast and avoid unnecessary intermediate state churn.
+     * @reason Collects the drawable states without ticking for the initial upload path,
+     *         then hands the shared index list to the same batched draw routine.
      */
     @Overwrite
     private void uploadAnimationFrames() {
         List<SpriteContents.AnimationState> states = this.animatedTexturesStates;
         int count = states.size();
-
-        boolean needsDraw = false;
+        int[] dirty = this.lomka$dirty;
+        if (dirty == null || dirty.length < count) {
+            dirty = new int[count];
+            this.lomka$dirty = dirty;
+        }
+        int n = 0;
         for (int i = 0; i < count; i++) {
             if (states.get(i).needsToDraw()) {
-                needsDraw = true;
-                break;
+                dirty[n++] = i;
             }
         }
-        if (!needsDraw) return;
+        this.lomka$dirtyCount = n;
+        if (n != 0) {
+            this.lomka$drawDirty();
+        }
+    }
+
+    // Draws the indices collected above; needsToDraw stays constant between the scan and
+    // the draws because drawToAtlas never mutates the animation state.
+    @Unique
+    private void lomka$drawDirty() {
+        List<SpriteContents.AnimationState> states = this.animatedTexturesStates;
+        int[] dirty = this.lomka$dirty;
+        int n = this.lomka$dirtyCount;
 
         Supplier<String> labelSupplier = this.lomka$animateLabelSupplier;
         if (labelSupplier == null) {
@@ -170,11 +202,9 @@ public abstract class MixinTextureAtlas {
                 //? if >=26.2 {
                 /*RenderSystem.bindDefaultUniforms(renderpass);
                 *///?}
-                for (int i = 0; i < count; i++) {
-                    SpriteContents.AnimationState state = states.get(i);
-                    if (state.needsToDraw()) {
-                        state.drawToAtlas(renderpass, state.getDrawUbo(mip));
-                    }
+                for (int k = 0; k < n; k++) {
+                    SpriteContents.AnimationState state = states.get(dirty[k]);
+                    state.drawToAtlas(renderpass, state.getDrawUbo(mip));
                 }
             } catch (Throwable t) {
                 try { renderpass.close(); } catch (Throwable t2) { t.addSuppressed(t2); }

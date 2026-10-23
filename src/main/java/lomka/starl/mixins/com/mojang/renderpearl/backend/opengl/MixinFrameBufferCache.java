@@ -19,9 +19,15 @@
 
 package lomka.starl.mixins.com.mojang.renderpearl.backend.opengl;
 
+//? if >=26.3 {
 import com.mojang.renderpearl.backend.opengl.DirectStateAccess;
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.renderpearl.backend.opengl.FrameBufferCache;
+//? } else {
+/*import com.mojang.blaze3d.opengl.DirectStateAccess;
+import com.mojang.blaze3d.opengl.FrameBufferAttachment;
+import com.mojang.blaze3d.opengl.FrameBufferCache;*/
+//?}
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.List;
 import lomka.starl.duck.IFrameBufferCacheKey;
@@ -41,8 +47,10 @@ public abstract class MixinFrameBufferCache {
             final FrameBufferCache.CacheKey key,
             final DirectStateAccess dsa,
             final List<FrameBufferAttachment> colorAttachments,
-            final FrameBufferAttachment depthAttachment,
-            final int mipOffset
+            final FrameBufferAttachment depthAttachment
+            //? if >=26.3 {
+            , final int mipOffset
+            //?}
     );
 
     /*
@@ -53,8 +61,12 @@ public abstract class MixinFrameBufferCache {
      * repointed in place before every lookup. Only real keys, freshly constructed on
      * a miss, ever reach createFbo's addAssociatedFbo bookkeeping or destroyFbo.
      */
+    //? if >=26.3 {
     @Unique private FrameBufferCache.CacheKey lomka$probeKey = new FrameBufferCache.CacheKey(List.of(), null, 0);
-    @Unique private int[] lomka$probeData                    = new int[0];
+    //? } else {
+    /*@Unique private FrameBufferCache.CacheKey lomka$probeKey = new FrameBufferCache.CacheKey(List.of(), null);*/
+    //?}
+    @Unique private int[] lomka$probeData = new int[0];
 
     /**
      * @author Starlev
@@ -74,8 +86,10 @@ public abstract class MixinFrameBufferCache {
     public int getFbo(
             final DirectStateAccess dsa,
             final List<FrameBufferAttachment> colorTextures,
-            final FrameBufferAttachment depthTexture,
-            final int mipOffset
+            final FrameBufferAttachment depthTexture
+            //? if >=26.3 {
+          , final int mipOffset
+            //?}
     ) {
         int count  = colorTextures.size();
         int needed = (count + (depthTexture != null ? 1 : 0)) * 2;
@@ -91,7 +105,11 @@ public abstract class MixinFrameBufferCache {
         for (int i = 0; i < count; ++i) {
             FrameBufferAttachment attachment = colorTextures.get(i);
             int glId = attachment != null ? attachment.glId() : 0;
-            int mip  = attachment != null ? attachment.fboMipLevel() + mipOffset : 0;
+            //? if >=26.3 {
+            int mip = attachment != null ? attachment.fboMipLevel() + mipOffset : 0;
+            //? } else {
+            /*int mip = attachment != null ? attachment.fboMipLevel() : 0;*/
+            //?}
 
             data[cursor]     = glId;
             data[cursor + 1] = mip;
@@ -103,7 +121,11 @@ public abstract class MixinFrameBufferCache {
 
         if (depthTexture != null) {
             int glId = depthTexture.glId();
-            int mip  = depthTexture.fboMipLevel() + mipOffset;
+            //? if >=26.3 {
+            int mip = depthTexture.fboMipLevel() + mipOffset;
+            //? } else {
+            /*int mip = depthTexture.fboMipLevel();*/
+            //?}
 
             data[cursor]     = glId;
             data[cursor + 1] = mip;
@@ -119,7 +141,12 @@ public abstract class MixinFrameBufferCache {
             return fbo;
         }
 
+        //? if >=26.3 {
         FrameBufferCache.CacheKey realKey = new FrameBufferCache.CacheKey(colorTextures, depthTexture, mipOffset);
         return this.cache.computeIfAbsent(realKey, object -> this.createFbo(realKey, dsa, colorTextures, depthTexture, mipOffset));
+        //? } else {
+        /*FrameBufferCache.CacheKey realKey = new FrameBufferCache.CacheKey(colorTextures, depthTexture);
+        return this.cache.computeIfAbsent(realKey, object -> this.createFbo(realKey, dsa, colorTextures, depthTexture));*/
+        //?}
     }
 }
