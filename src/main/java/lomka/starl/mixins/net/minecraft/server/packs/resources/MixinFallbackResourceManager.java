@@ -48,6 +48,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FallbackResourceManager.class)
@@ -56,6 +57,14 @@ public abstract class MixinFallbackResourceManager {
     @Shadow @Final protected List<FallbackResourceManager.PackEntry> fallbacks;
     @Shadow @Final private PackType type;
     @Shadow @Final private String namespace;
+
+    // Packs without a filter cannot clear any of the accumulated resource stacks.
+    @Inject(method = "applyPackFiltersToExistingResources", at = @At("HEAD"), cancellable = true)
+    private static void lomka$skipUnfilteredPacks(FallbackResourceManager.PackEntry entry, Map<?, ?> resources, CallbackInfo ci) {
+        if (entry.filter() == null) {
+            ci.cancel();
+        }
+    }
 
     @Shadow
     private static ResourceMetadata parseMetadata(IoSupplier<InputStream> supplier) throws IOException {

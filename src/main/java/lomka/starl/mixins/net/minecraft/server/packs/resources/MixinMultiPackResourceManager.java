@@ -48,7 +48,7 @@ public abstract class MixinMultiPackResourceManager {
 
     /**
      * @author Starlev
-     * @reason Bypass redundant secondary TreeMap allocation when only one namespace manager is present.
+     * @reason Bypass redundant TreeMap copying when one namespace manager exists or only one manager yields results.
      */
     @Overwrite
     //? if >=26.3 {
@@ -67,16 +67,31 @@ public abstract class MixinMultiPackResourceManager {
         if (size == 1) {
             return managers.iterator().next().listResources(path, filter);
         }
-        TreeMap<Identifier, Resource> result = new TreeMap<>();
+        Map<Identifier, Resource> firstNonEmpty = null;
+        TreeMap<Identifier, Resource> combined = null;
         for (FallbackResourceManager manager : managers) {
-            result.putAll(manager.listResources(path, filter));
+            Map<Identifier, Resource> resources = manager.listResources(path, filter);
+            if (resources.isEmpty()) {
+                continue;
+            }
+            if (firstNonEmpty == null) {
+                firstNonEmpty = resources;
+            } else {
+                if (combined == null) {
+                    combined = new TreeMap<>(firstNonEmpty);
+                }
+                combined.putAll(resources);
+            }
         }
-        return result;
+        if (combined != null) {
+            return combined;
+        }
+        return firstNonEmpty != null ? firstNonEmpty : new TreeMap<>();
     }
 
     /**
      * @author Starlev
-     * @reason Bypass redundant secondary TreeMap allocation when only one namespace manager is present.
+     * @reason Bypass redundant TreeMap copying when one namespace manager exists or only one manager yields results.
      */
     @Overwrite
     //? if >=26.3 {
@@ -95,10 +110,25 @@ public abstract class MixinMultiPackResourceManager {
         if (size == 1) {
             return managers.iterator().next().listResourceStacks(path, filter);
         }
-        TreeMap<Identifier, List<Resource>> result = new TreeMap<>();
+        Map<Identifier, List<Resource>> firstNonEmpty = null;
+        TreeMap<Identifier, List<Resource>> combined = null;
         for (FallbackResourceManager manager : managers) {
-            result.putAll(manager.listResourceStacks(path, filter));
+            Map<Identifier, List<Resource>> stacks = manager.listResourceStacks(path, filter);
+            if (stacks.isEmpty()) {
+                continue;
+            }
+            if (firstNonEmpty == null) {
+                firstNonEmpty = stacks;
+            } else {
+                if (combined == null) {
+                    combined = new TreeMap<>(firstNonEmpty);
+                }
+                combined.putAll(stacks);
+            }
         }
-        return result;
+        if (combined != null) {
+            return combined;
+        }
+        return firstNonEmpty != null ? firstNonEmpty : new TreeMap<>();
     }
 }

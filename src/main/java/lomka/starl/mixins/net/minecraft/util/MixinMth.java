@@ -29,10 +29,8 @@ public class MixinMth {
 
     /**
      * @author Starlev
-     * @reason Use numberOfLeadingZeros instead of the De Bruijn lookup table. The MIN_VALUE case
-     *         is spelled out because vanilla's isPowerOfTwo accepts it: MIN_VALUE & (MIN_VALUE - 1)
-     *         is 0 on the sign bit, so vanilla feeds MIN_VALUE straight into the table and answers
-     *         31, while the leading-zero body answers 0 for every non-positive input.
+     * @reason Replace the De Bruijn lookup with leading-zero counting, preserving vanilla's
+     *         result of 31 for MIN_VALUE and 0 for other inputs below 2.
      */
     @Overwrite
     public static int ceillog2(int i) {
@@ -41,9 +39,8 @@ public class MixinMth {
 
     /**
      * @author Starlev
-     * @reason Use numberOfLeadingZeros instead of ceillog2 delegation. Same MIN_VALUE case as
-     *         ceillog2: vanilla subtracts its non-power-of-two correction only when isPowerOfTwo
-     *         is false, and that check passes for MIN_VALUE, so vanilla answers 31 here too.
+     * @reason Count leading zeros directly, preserving vanilla's result of 31 for MIN_VALUE
+     *         and -1 for other non-positive inputs.
      */
     @Overwrite
     public static int log2(int i) {
@@ -52,11 +49,8 @@ public class MixinMth {
 
     /**
      * @author Starlev
-     * @reason Single LZCNT instruction replaces the five-step OR-cone. Guarded to match
-     *         vanilla exactly: f(0)=0, f(negative)=0 except f(MIN_VALUE)=MIN_VALUE (vanilla's
-     *         OR-cone saturates to -1 whose +1 overflows back), f(1)=1; without the guard
-     *         value=0 would yield 1<<(32-nlz(-1))=1<<32=1. f(1) needs no case of its own - the
-     *         shift amount is 32 - nlz(0) = 0, so the general form already answers 1.
+     * @reason Replace bit spreading with leading-zero counting, preserving vanilla's
+     *         non-positive inputs and integer overflow.
      */
     @Overwrite
     public static int smallestEncompassingPowerOfTwo(int i) {
@@ -89,6 +83,37 @@ public class MixinMth {
         return i;
     }
 
+    //? if >=1.18 {
+    /**
+     * @author Starlev
+     * @reason Use a mask for positive power-of-two multiples, preserving vanilla overflow
+     *         behavior and its division fallback for all other multiples.
+     */
+    @Overwrite
+    public static int roundToward(int input, int multiple) {
+        if (multiple > 0 && (multiple & (multiple - 1)) == 0) {
+            return (input + multiple - 1) & -multiple;
+        }
+        return -Math.floorDiv(-input, multiple) * multiple;
+    }
+    //?}
+
+    //? if >=26.2 {
+    /*
+    /**
+     * @author Starlev
+     * @reason Use a mask for positive power-of-two multiples, preserving vanilla overflow
+     *         behavior and its division fallback for all other multiples.
+     *\/
+    @Overwrite
+    public static long roundToward(long input, long multiple) {
+        if (multiple > 0L && (multiple & (multiple - 1L)) == 0L) {
+            return (input + multiple - 1L) & -multiple;
+        }
+        return -Math.floorDiv(-input, multiple) * multiple;
+    }
+    *///?}
+
     //? if >=1.21.4 {
     /**
      * @author Starlev
@@ -103,12 +128,8 @@ public class MixinMth {
     //? if >=1.21 {
     /**
      * @author Starlev
-     * @reason Optimize HSV to ARGB conversion by lazily evaluating sector-specific floats (f5/f6)
-     *         instead of computing every sector up front. The hue still goes through
-     *         {@code (int) (f * 6) % 6}, so the modulo division remains; only the redundant
-     *         per-sector work is gone. Channel clamping and the default-branch exception
-     *         replicate vanilla exactly (negative hues reach default just like vanilla's
-     *         switch and must fail loudly, not fall through to sector 5).
+     * @reason Compute only the selected HSV sector's intermediates, preserving vanilla's
+     *         arithmetic, channel clamping and invalid-sector exception.
      */
     @Overwrite
     public static int hsvToArgb(float f, float f1, float f2, int i) {
