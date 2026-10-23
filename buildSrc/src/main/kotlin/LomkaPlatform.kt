@@ -159,6 +159,12 @@ if (loader == Loader.Forge && parsed >= "1.19") {
 	//   on a 1.16.5 JVM; 1.16.5 has no PalettedContainer.Data to key the uniform memo on anyway.
 	// - JOML helpers below 1.19: AxisPoseRotate/BlockStepSweep are consumed only by the
 	//   >=1.19+ mixins (PoseStack/BlockGetter), which the json5 never lists there.
+	// - the competitor arbitration table below 1.21.4: every patch it arbitrates is 1.21.4+,
+	//   and the plugin's deferral check is gated with it, so the old variants do not need it.
+	if (parsed < "1.21.4") {
+		logger.lifecycle("Excluding the competitor arbitration table below 1.21.4: {}", COMPAT_ARBITRATION_BELOW_1_21_4)
+		mainSources.exclude(COMPAT_ARBITRATION_BELOW_1_21_4)
+	}
 	if (parsed < "1.19") {
 		logger.lifecycle("Excluding JOML-only helpers below 1.19: {}", MIXIN_ONLY_JOML_HELPERS_BELOW_1_19)
 		mainSources.exclude(MIXIN_ONLY_JOML_HELPERS_BELOW_1_19)

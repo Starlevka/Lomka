@@ -73,6 +73,29 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
             return false;
         }
 
+        //? if >=1.21.4 {
+        // A patch that overwrites a method another mod also patches would destroy that
+        // mod's injection anchor, which fails their mixin and, with "required": true,
+        // crashes the launch. Step aside instead - there is no API to switch their
+        // mixin off from here. Only 1.21.4+ ships an arbitrated patch, so the older
+        // variants have no competing anchor and skip this check entirely.
+        String key = LomkaMixinConfig.canonical(mixinClassName);
+        String[] group = LomkaMixinConfig.groupMembers(key);
+        String competitor = null;
+        if (group == null) {
+            competitor = LomkaCompat.deferTo(key);
+        } else {
+            for (int i = 0; i < group.length; i++) {
+                competitor = LomkaCompat.deferTo(group[i]);
+                if (competitor != null) break;
+            }
+        }
+        if (competitor != null) {
+            LOGGER.warn("Skipping {} - {} owns the same mixin anchor and our overwrite would break it",
+                    mixinClassName, competitor);
+            return false;
+        }
+        //? }
 
         return true;
     }
