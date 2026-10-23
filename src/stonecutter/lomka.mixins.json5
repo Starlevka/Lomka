@@ -1,150 +1,157 @@
 {
   "required": true,
   "minVersion": "0.8",
-  /*? if >=1.17 { */
   "plugin": "lomka.starl.config.LomkaMixinPlugin",
-  /*?} */
   /*? if <1.21 { */
   "refmap": "lomka.refmap.json",
   /*?} */
   "package": "lomka.starl.mixins",
   "compatibilityLevel": "${java}",
   "client": [
-    /*? if >=1.16.5 { */
     "com.mojang.blaze3d.audio.MixinChannel"
     ,"com.mojang.blaze3d.platform.MixinKey"
     ,"net.minecraft.client.sounds.MixinSoundEngine"
-    /*?} */
-    /*? if >=1.18 { */
-     ,"com.mojang.blaze3d.systems.MixinAutoStorageIndexBuffer"
-    /*?} */
-    /*? if >=1.20 { */
-     ,"net.minecraft.client.renderer.entity.MixinDisplayRenderer"
-    /*?} */
-    /*? if >=1.21.4 { */
-     ,"net.minecraft.client.model.geom.MixinModelPart"
-     ,"net.minecraft.client.model.MixinModel"
-    /*?} */
-    /*? if >=1.21 && <26.1 { */
-     ,"com.mojang.blaze3d.vertex.MixinPose"
-    /*?} */
-    /*? if >=1.21 { */
-     ,"com.mojang.blaze3d.audio.MixinListener"
-     ,"com.mojang.blaze3d.vertex.MixinBufferBuilder"
-     ,"com.mojang.blaze3d.vertex.MixinByteBufferBuilder"
-     ,"com.mojang.blaze3d.vertex.MixinVertexConsumer"
-     ,"net.minecraft.client.sounds.MixinJOrbisAudioStream"
-     ,"net.minecraft.client.sounds.MixinChunkedSampleByteBuf"
-    /*?} */
-    /*? if >=1.21.6 { */
-     ,"com.mojang.blaze3d.buffers.MixinStd140SizeCalculator"
-     ,"com.mojang.blaze3d.buffers.MixinStd140Builder"
-     ,"com.mojang.blaze3d.platform.MixinLighting"
-     ,"net.minecraft.client.animation.MixinEntry"
-     ,"net.minecraft.client.animation.MixinKeyframeAnimation"
-     ,"net.minecraft.client.renderer.texture.MixinTextureAtlas"
-     ,"net.minecraft.client.resources.model.MixinBuilder"
-    /*?} */
-    /*? if >=1.21.6 && <1.21.11 { */
-     ,"accessor.AbstractTextureAccessor"
-    /*?} */
-    /*? if >=1.19 && <=26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinPoseStack"
-    /*?} */
-    /*? if >=1.21.6 && <26.3 { */
-     ,"com.mojang.blaze3d.opengl.MixinGlProgram"
-     ,"net.minecraft.client.renderer.MixinDynamicUniformStorage"
-    /*?} */
-    /*? if >=26.3 { */
-     ,"net.minecraft.client.renderer.MixinDynamicGpuDataStorageMapped"
-     ,"com.mojang.renderpearl.backend.opengl.MixinFrameBufferCache"
-     ,"com.mojang.renderpearl.backend.opengl.MixinFrameBufferCacheKey"
-    /*?} */
-    /*? if >=1.21.6 && <26.2 { */
-     ,"com.mojang.blaze3d.buffers.MixinGpuBuffer"
-    /*?} */
-    /*? if >=26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinUberGpuBuffer"
-    /*?} */
-    /*? if >=1.20 { */
-     ,"com.mojang.math.MixinTransformation"
-     ,"net.minecraft.client.renderer.texture.MixinSpriteContents"
-     ,"net.minecraft.client.renderer.texture.MixinTextureAtlasMip"
-    /*?} */
-    /*? if >=1.21.9 && <26.1 { */
-     ,"net.minecraft.client.renderer.MixinGameRenderer"
-    /*?} */
-    /*? if >=1.21.9 { */
-     ,"net.minecraft.client.gui.MixinFont"
-     ,"net.minecraft.client.gui.MixinGlyphSource"
-     ,"net.minecraft.client.gui.font.MixinFontSet"
-     ,"net.minecraft.client.gui.font.MixinSource"
-    /*?} */
-    /*? if >=1.21.11 && <26.3 { */
-     ,"net.minecraft.client.renderer.MixinItemInHandRenderer"
+    ,"net.minecraft.client.searchtree.MixinSuffixArrayGenerate"
+    ,"net.minecraft.client.searchtree.MixinSuffixArrayPack"
+    ,"net.minecraft.client.renderer.block.model.MixinFaceBakery"
+    /*? if <1.21.4 { */
+     ,"com.mojang.blaze3d.pipeline.MixinRenderTarget"
     /*?} */
     /*? if <26.1 { */
      ,"net.minecraft.client.resources.model.MixinMaterial"
      ,"net.minecraft.client.MixinMinecraft"
-     /*? if >=1.19 { */
-     ,"net.minecraft.client.MixinCamera"
     /*?} */
-    /*?} */
-    /*? if >=26.1 { */
-     ,"net.minecraft.client.renderer.MixinLightmap"
-     ,"net.minecraft.client.renderer.MixinLightmapRenderStateExtractor"
-     ,"net.minecraft.client.renderer.block.MixinBlockModelLighter"
-    /*?} */
-    /*? if >=1.19 && <26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinMultiple"
-    /*?} */
-    /*? if >=1.21 && <26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinVertexFormat"
-    /*?} */
-    /*? if <1.21.4 { */
-     ,"com.mojang.blaze3d.pipeline.MixinRenderTarget"
-    /*?} */
-    /*? if >=1.19 && <1.21 { */
-     ,"com.mojang.blaze3d.vertex.MixinVertexFormatElement"
-    /*?} */
-    /*? if (>=1.20.1 && <1.21.4) || (>=1.21.6 && <26.1) { */
+    /*? if (>=1.20 && <1.21.4) || (>=1.21.6 && <26.1) { */
      ,"net.minecraft.client.renderer.MixinLightTexture"
+    /*?} */
+    /*? if >=1.18 { */
+     ,"com.mojang.blaze3d.systems.MixinAutoStorageIndexBuffer"
+     ,"net.minecraft.client.color.block.MixinBlockTintCache"
+     /*? if >=1.19 { */
+      ,"net.minecraft.client.renderer.MixinRenderTypes"
+      /*? if <1.21 { */
+       ,"com.mojang.blaze3d.vertex.MixinVertexFormatElement"
+      /*?} */
+      /*? if <26.1 { */
+       ,"net.minecraft.client.MixinCamera"
+      /*?} */
+      /*? if <26.2 { */
+       ,"com.mojang.blaze3d.vertex.MixinMultiple"
+      /*?} */
+      /*? if <26.3 { */
+       ,"com.mojang.blaze3d.vertex.MixinPoseStack"
+      /*?} */
+      /*? if >=1.20 { */
+       /*? if <1.21.6 { */
+       ,"com.mojang.math.MixinTransformation"
+       /*?} */
+       ,"net.minecraft.client.renderer.entity.MixinDisplayRenderer"
+       ,"net.minecraft.client.renderer.texture.MixinSpriteContents"
+       ,"net.minecraft.client.renderer.texture.MixinTextureAtlasMip"
+       /*? if >=1.21 { */
+        ,"com.mojang.blaze3d.audio.MixinListener"
+        ,"com.mojang.blaze3d.vertex.MixinBufferBuilder"
+        ,"com.mojang.blaze3d.vertex.MixinByteBufferBuilder"
+        ,"com.mojang.blaze3d.vertex.MixinVertexConsumer"
+        ,"net.minecraft.client.sounds.MixinJOrbisAudioStream"
+        ,"net.minecraft.client.sounds.MixinChunkedSampleByteBuf"
+        /*? if <26.1 { */
+         ,"com.mojang.blaze3d.vertex.MixinPose"
+        /*?} */
+        /*? if <26.2 { */
+         ,"com.mojang.blaze3d.vertex.MixinVertexFormat"
+        /*?} */
+        /*? if >=1.21.4 { */
+         ,"net.minecraft.client.model.geom.MixinModelPart"
+         ,"net.minecraft.client.model.MixinModel"
+         ,"net.minecraft.client.renderer.chunk.MixinCompileTaskDynamicQueue"
+         /*? if >=1.21.6 { */
+          ,"com.mojang.blaze3d.buffers.MixinStd140SizeCalculator"
+          ,"com.mojang.blaze3d.buffers.MixinStd140Builder"
+          ,"com.mojang.blaze3d.platform.MixinLighting"
+          ,"net.minecraft.client.animation.MixinEntry"
+          ,"net.minecraft.client.animation.MixinKeyframeAnimation"
+          ,"net.minecraft.client.renderer.block.model.multipart.MixinMultiPartModel"
+          ,"net.minecraft.client.renderer.texture.MixinTextureAtlas"
+          ,"net.minecraft.client.resources.model.MixinBuilder"
+          /*? if <1.21.11 { */
+           ,"accessor.AbstractTextureAccessor"
+          /*?} */
+          /*? if <26.2 { */
+           ,"com.mojang.blaze3d.buffers.MixinGpuBuffer"
+          /*?} */
+          /*? if <26.3 { */
+           ,"com.mojang.blaze3d.opengl.MixinGlProgram"
+           ,"net.minecraft.client.renderer.MixinDynamicUniformStorage"
+          /*?} */
+          /*? if >=1.21.9 { */
+           ,"com.mojang.blaze3d.vertex.MixinMeshData"
+           /*? if <26.1 { */
+            ,"net.minecraft.client.renderer.MixinGameRenderer"
+           /*?} */
+           /*? if >=1.21.11 { */
+            ,"com.mojang.blaze3d.platform.MixinTextureUtil"
+            ,"com.mojang.math.MixinQuadrant"
+            /*? if <26.3 { */
+             ,"net.minecraft.client.renderer.MixinItemInHandRenderer"
+            /*?} */
+            /*? if >=26.1 { */
+             ,"com.mojang.blaze3d.vertex.MixinUberGpuBuffer"
+             ,"net.minecraft.client.renderer.MixinLightmap"
+             ,"net.minecraft.client.renderer.MixinLightmapRenderStateExtractor"
+             /*? if >=26.2 { */
+              ,"com.mojang.renderpearl.backend.opengl.MixinFrameBufferCache"
+              ,"com.mojang.renderpearl.backend.opengl.MixinCacheKey"
+              /*? if >=26.3 { */
+               ,"net.minecraft.client.renderer.MixinDynamicGpuDataStorageMapped"
+              /*?} */
+             /*?} */
+            /*?} */
+           /*?} */
+          /*?} */
+         /*?} */
+        /*?} */
+       /*?} */
+      /*?} */
+     /*?} */
     /*?} */
   ],
   "mixins": [
+    "net.minecraft.resources.MixinResourceId"
+    /*? if >=1.18 { */
+    ,"net.minecraft.nbt.MixinStringTagVisitorKeys"
+    /*? if >=1.21.5 { */
+    ,"net.minecraft.nbt.MixinStringTagVisitorStrings"
+    /*?} */
+    /*?} */
     /*? if <1.19 { */
-    "net.minecraft.util.MixinMth"
-    ,"net.minecraft.util.MixinARGB"
+    ,"net.minecraft.util.MixinMth"
     ,"net.minecraft.util.MixinUtil"
+    ,"net.minecraft.core.MixinBlockPos"
+    ,"net.minecraft.core.MixinCursor3D"
+    ,"net.minecraft.core.MixinVec3i"
+    ,"net.minecraft.core.MixinSectionPos"
+    ,"net.minecraft.locale.MixinLanguage"
+    ,"net.minecraft.nbt.MixinIntArrayTag"
+    ,"net.minecraft.nbt.MixinLongArrayTag"
+    ,"net.minecraft.network.MixinCompressionEncoder"
+    ,"net.minecraft.world.level.levelgen.MixinHeightmap"
+    ,"net.minecraft.world.level.lighting.MixinLayerLightSectionStorage"
+    ,"net.minecraft.world.phys.shapes.MixinBitSetDiscreteVoxelShape"
+    ,"net.minecraft.world.phys.shapes.MixinDiscreteVoxelShape"
+    ,"net.minecraft.world.phys.shapes.MixinVoxelShape"
+    ,"net.minecraft.world.phys.MixinAABB"
+    ,"net.minecraft.world.level.chunk.status.MixinChunkStatus"
     /*? if >=1.18 { */
-     ,"net.minecraft.world.level.block.state.MixinBlockStateBase"
      ,"accessor.InvokerBlockBehaviour"
-    /*?} */
-     ,"net.minecraft.core.MixinBlockPos"
-     ,"net.minecraft.core.MixinCursor3D"
-     ,"net.minecraft.core.MixinVec3i"
-    /*? if >=1.18 { */
      ,"net.minecraft.core.MixinDirection"
-    /*?} */
-     ,"net.minecraft.core.MixinSectionPos"
-     ,"net.minecraft.nbt.MixinIntArrayTag"
-     ,"net.minecraft.nbt.MixinLongArrayTag"
-     ,"net.minecraft.network.MixinCompressionEncoder"
-     ,"net.minecraft.world.level.block.state.MixinBlockStateBaseCache"
-    /*? if >=1.18 { */
+     ,"net.minecraft.world.level.block.state.MixinBlockStateBase"
      ,"net.minecraft.world.level.chunk.MixinPalettedContainer"
     /*?} */
-     ,"net.minecraft.world.level.levelgen.MixinHeightmap"
-     ,"net.minecraft.world.level.lighting.MixinLayerLightSectionStorage"
-     ,"net.minecraft.world.phys.shapes.MixinBitSetDiscreteVoxelShape"
-     ,"net.minecraft.world.phys.shapes.MixinDiscreteVoxelShape"
-     ,"net.minecraft.world.phys.shapes.MixinVoxelShape"
-     ,"net.minecraft.world.phys.MixinAABB"
-     ,"net.minecraft.world.level.chunk.status.MixinChunkStatus"
     /*?} */
     /*? if >=1.19 { */
-     "net.minecraft.util.MixinMth"
-     ,"net.minecraft.util.MixinARGB"
+     ,"net.minecraft.util.MixinResourcePattern"
+     ,"net.minecraft.util.MixinMth"
      ,"net.minecraft.util.MixinUtil"
      ,"net.minecraft.core.MixinBlockPos"
      ,"net.minecraft.core.MixinCursor3D"
@@ -152,13 +159,13 @@
      ,"net.minecraft.core.MixinDirection"
      ,"net.minecraft.core.MixinSectionPos"
      ,"net.minecraft.core.MixinVec3i"
+     ,"net.minecraft.locale.MixinLanguage"
      ,"net.minecraft.nbt.MixinIntArrayTag"
      ,"net.minecraft.nbt.MixinLongArrayTag"
      ,"net.minecraft.network.protocol.game.MixinVecDeltaCodec"
      ,"net.minecraft.network.MixinFriendlyByteBuf"
      ,"net.minecraft.network.MixinCompressionEncoder"
      ,"net.minecraft.server.packs.resources.MixinMultiPackResourceManager"
-     ,"net.minecraft.world.level.block.state.MixinBlockStateBaseCache"
      ,"net.minecraft.world.level.chunk.MixinPalettedContainer"
      ,"net.minecraft.world.level.levelgen.MixinLegacyRandomSource"
      ,"net.minecraft.world.level.levelgen.MixinXoroshiroRandomSource"
@@ -169,33 +176,44 @@
      ,"net.minecraft.world.phys.shapes.MixinVoxelShape"
      ,"net.minecraft.world.phys.MixinAABB"
      ,"net.minecraft.world.level.chunk.status.MixinChunkStatus"
-    /*?} */
      /*? if >=1.20 { */
       ,"accessor.InvokerBlockBehaviour"
       ,"net.minecraft.server.packs.resources.MixinFallbackResourceManager"
+      ,"net.minecraft.server.packs.MixinFilePackResources"
+      ,"net.minecraft.server.packs.resources.MixinResourceFilterSection"
       ,"net.minecraft.util.MixinByIdMap"
       ,"net.minecraft.world.level.block.state.MixinBlockStateBase"
+      /*? if <26.3 { */
+       ,"net.minecraft.server.packs.MixinVanillaPackResources"
+      /*?} */
+      /*? if >=1.21 { */
+       ,"net.minecraft.network.MixinCompressionDecoder"
+       ,"net.minecraft.util.MixinARGB"
+       ,"net.minecraft.util.MixinArrayListDeque"
+       /*? if >=1.21.4 { */
+        ,"net.minecraft.world.phys.MixinVec3"
+        ,"net.minecraft.util.thread.MixinBlockableEventLoop"
+        ,"net.minecraft.tags.MixinNetworkPayload"
+        /*? if >=1.21.6 { */
+         ,"net.minecraft.network.protocol.game.MixinClientboundLevelChunkPacketData"
+         /*? if >=1.21.9 { */
+          ,"net.minecraft.network.MixinLpVec3"
+          ,"net.minecraft.world.level.MixinBlockGetter"
+          /*? if >=1.21.11 { */
+           ,"net.minecraft.util.random.MixinCompact"
+           /*? if >=26.1 { */
+            ,"net.minecraft.util.MixinLightCoordsUtil"
+           /*?} */
+          /*?} */
+         /*?} */
+        /*?} */
+       /*?} */
+      /*?} */
      /*?} */
-     /*? if >=1.20 && <26.3 { */
-      ,"net.minecraft.server.packs.MixinVanillaPackResources"
-     /*?} */
-     /*? if >=1.21 { */
-      ,"net.minecraft.network.MixinCompressionDecoder"
-      ,"net.minecraft.util.MixinArrayListDeque"
-     /*?} */
-     /*? if >=1.21.4 { */
-      ,"net.minecraft.world.phys.MixinVec3"
-      ,"net.minecraft.util.thread.MixinBlockableEventLoop"
-     /*?} */
-     /*? if >=1.21.9 { */
-      ,"net.minecraft.world.level.MixinBlockGetter"
-     /*?} */
-     /*? if >=1.21.11 { */
-      ,"net.minecraft.util.random.MixinCompact"
-     /*?} */
-     /*? if >=26.1 { */
-      ,"net.minecraft.util.MixinLightCoordsUtil"
-     /*?} */
+    /*?} */
+    /*? if >=1.18 && <26.3 { */
+     ,"net.minecraft.resources.MixinHolderSetCodec"
+    /*?} */
    ],
   "injectors": {
     "defaultRequire": 1

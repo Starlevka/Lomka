@@ -45,9 +45,6 @@ public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache
 #?}
 #? }
 
-# PalettedContainer$Data exists only from 1.18.2 on. Its companion Configuration record holds
-# from 1.18.2 to 1.21.6 - 1.21.9 inlined it into Data (javap on the loom-mapped jars: present
-# 1.19.2-1.21.6, absent 1.21.9+), and the transformer rejects an unknown member.
 #? if >=1.18.2 {
 public net.minecraft.world.level.chunk.PalettedContainer$Data
 #? }
@@ -56,8 +53,6 @@ public net.minecraft.world.level.chunk.PalettedContainer$Configuration
 #? }
 
 #? if >=1.19 {
-# InvokerBlockBehaviour needs no widening on 1.18+: BlockBehaviour.getCollisionShape(BlockState,
-# BlockGetter, BlockPos, CollisionContext) is already public there (verified with javap).
 public net.minecraft.client.Camera$NearPlane
 public net.minecraft.client.Camera$NearPlane <init>(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V
 
@@ -88,3 +83,23 @@ public com.mojang.blaze3d.vertex.PoseStack$Pose trustedNormals # Z
 #?}
 #? }
 
+
+#? if >=1.21.4 {
+#? if >=26.2 {
+public net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$SectionTask
+public net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$SectionTask isCancelled
+#?} else {
+public net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$CompileTask
+public net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$CompileTask isCancelled
+#?}
+#?}
+
+#? if >=1.21.6 {
+#? if >=26.1 {
+public net.minecraft.client.renderer.block.dispatch.multipart.MultiPartModel$SharedBakedState
+public net.minecraft.client.renderer.block.dispatch.multipart.MultiPartModel shared
+#?} else {
+public net.minecraft.client.renderer.block.model.multipart.MultiPartModel$SharedBakedState
+public net.minecraft.client.renderer.block.model.multipart.MultiPartModel shared
+#?}
+#?}
