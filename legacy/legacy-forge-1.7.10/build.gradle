@@ -23,7 +23,7 @@ ext.lomkaNoAnnotationProcessing = true
 apply from: rootProject.file('../common.gradle')
 
 group = 'lomka.starl'
-version = '0.7.0'
+version = '0.8.0'
 
 tasks.jar {
 	archiveFileName.set("lomka-${version}-forge+1.7.10.jar")

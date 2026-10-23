@@ -49,12 +49,17 @@ sealed class Loader(val id: String) {
 					appendLine("    ${jsonStr(k)}: ${jsonStr(v)}$comma")
 				}
 				appendLine("  },")
-				appendLine("  \"description\": ${jsonStr(ctx.description)},")
+				val fabricDescription = if (ctx.credits.isNotBlank()) {
+					"${ctx.description}\n\n${ctx.credits}"
+				} else {
+					ctx.description
+				}
+				appendLine("  \"description\": ${jsonStr(fabricDescription)},")
 				appendLine("  \"icon\": ${jsonStr("assets/${ctx.modId}/icon.png")},")
 				appendLine("  \"license\": \"LGPL-3.0-only\",")
 				if (ctx.credits.isNotBlank()) {
 					appendLine("  \"custom\": {")
-					appendLine("    \"lomka:credits\": ${jsonStr(ctx.credits)}")
+					appendLine("    \"${ctx.modId}:credits\": ${jsonStr(ctx.credits)}")
 					appendLine("  },")
 				}
 				appendLine("  \"environment\": \"*\",")

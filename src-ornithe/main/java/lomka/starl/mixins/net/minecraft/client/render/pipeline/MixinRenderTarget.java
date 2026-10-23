@@ -37,6 +37,10 @@ import net.minecraft.client.render.platform.GLX;
  * {@link RenderTarget} and the present is {@code draw(int, int, boolean)}, reached once per frame
  * from the game loop through the two-argument {@code draw(int, int)}.
  *
+ * <p>Origin: hardware-blit presentation ported to the GL pipeline by Tritium
+ * (craftamethyst); direction independently confirmed by Mojang. The upstream notice ships in
+ * META-INF/licenses/Tritium.txt.
+ *
  * <p>Vanilla draws the main render target to the window as a fullscreen quad through the blit
  * shader: two ortho matrices, a Tessellator -&gt; BufferBuilder draw, a mid-frame program bind and
  * half a dozen state toggles, every frame. {@code glBlitFramebuffer} replaces all of it with one

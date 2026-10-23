@@ -19,7 +19,6 @@ The main thing Lomka does is reduce the number of redundant garbage (memory) all
 ## Optimizations
 **Frame time**
 - Fewer allocations in the render, tick and collision loops (vertex writes, pose stacks, entity block sweeps)
-- Cached voxel shape boxes, block face-sturdiness and font glyph advances
 - Cheaper math and color engine
 - Faster texture atlas animation (lazily cycle)
 - Playing a sound skips the wait for the sound thread
@@ -30,10 +29,18 @@ The main thing Lomka does is reduce the number of redundant garbage (memory) all
 - Cheaper resource scanning and cached pack metadata reads
 - Generated mip levels releases after upload
 - Fewer native buffer reallocations (audio streaming and mesh building)
+- Creative and recipe search indexes built with packed sorting keys and kept at two bytes per entry
 
 **World and network**
+- Cached voxel shape boxes
 - Faster block and section traversal, heightmapping for world generation, and in-place worldgen RNG reseeds (also, check the incompatibilities list first)
 - Leaner network buffers and packet compression (without affecting your connection)
+
+**Models and textures**
+- Model parts baked without the stream and collector scaffolding, multipart models collected by index
+- Face directions picked by component comparison instead of a cloned direction array
+- Flat quadrant rotation tables, and less scratch memory while preparing texture edges
+- Quad centroids read straight from native vertex memory for transparent meshes
 
 And some other small bugfixes in the game's code.
 
@@ -48,12 +55,13 @@ That's **not** in game frame rates benchmarks:
 | Voxel shape decomposition | `toAabbs()`: 40 ns vs 8584 ns, **199x+** (14 ns vs 8879 ns on 368 cells) | Every block an entity touches **while moving** |
 | `MixinLegacyRandomSource` | `next(int)`: **7.1x** | Every random draw a new chunk needs, on the client and dedicated server. |
 | `MixinBlockPos.betweenClosed` | one 16³: 61 ms -> 11 ms, **5.61x** | `/fill` and other volume edits, the lighting pass after a large build, structure and feature placement, explosion block lists. |
-| `MixinBlockStateBaseCache` | `isFaceSturdy`: **4.1-5.8x** | Checks such as walking on slabs and stairs, collision resolution between mobs and players, support recomputation when a neighbour changes. |
 | `MixinCompressionDecoder` | `setupInflaterInput`: 37.5 ns -> 18.1 ns **and 128 B -> 0 B** per packet | Every incoming compressed packet |
 | `MixinSoundEngine` | sound acquisition: 400 us -> 20 us, stall per tick 512 us -> 27 us | Client thread stops waiting for the sound thread. |
 | `MixinAutoStorageIndexBuffer` | index buffer grows x4: 1.47-2.9x less time reallocating (85.4 ms -> 29.5 ms, 21 -> 11 reallocations; retains 40 MiB instead of 34) | Geometry spikes (for example, pulling the render distance) |
 | `MixinFallbackResourceManager` | metadata lookup: **5.33x** (2.71 ms -> 0.51 ms for 20k files) | Startup and every resource reload (F3+T, still slightly improving) |
 | `MixinMth` | `ceillog2` and `log2`: 3.93 ns -> 0.85 ns (**4.6x**), 4.83 ns -> 0.84 ns (**5.7x**) | Palette sizes, section and buffer counts, every place vanilla asks for a bit length |
+| `MixinFaceBakery` | facing selection: **2.39x** on axis triangles, **3.10x** on rotated ones | Block model baking, not the frame path |
+| `MixinSuffixArray*` (search index) | mixed queries **2.42x** (2.6k records) and **2.25x** (12k), broad queries **2.70x** and **2.85x**, index build 1.13x and 1.18x | Creative inventory and recipe book search |
 
 ## Versions
 **1.21.11 is the main version.** It carries the full set of optimizations and gets the most testing.
@@ -129,7 +137,9 @@ Please don't report Lomka-related crashes to other mod authors, because Lomka's 
 
 Lomka was created by Starlev and contributors.
 
-Also, other mods credits for their's effecient work!
-- `VecDeltaCodec` zero-delta path adapted from Collections Of Optimizations by Misanthropy (LGPL-3.0).
-- `Vec3i` PhiMix hashing credits EfficientHashing by ZZZank (CC0-1.0).
-- The legacy hardware-blit presentation path references from Tritium (MIT), but popularized in VulkanMod (LGPL-3.0-only).
+Also, optimizations adapted from other mods, with thanks to their authors:
+- `ResourceLocation` / `Identifier` string cache - C2ME by ishland (MIT).
+- `RenderType` texture cache - ZakoOpt by Zako (LGPL-3.0).
+- `VecDeltaCodec` zero-delta path - Collections Of Optimizations by Misanthropy (LGPL-3.0).
+- `Vec3i` PhiMix hashing - EfficientHashing by ZZZank (LGPL-3.0-only).
+- `RenderTarget` Hardware-blit presentation path - Tritium (MIT).

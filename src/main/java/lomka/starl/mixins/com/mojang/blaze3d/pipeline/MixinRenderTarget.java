@@ -55,11 +55,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       compositors.</li>
  * </ul>
  *
- * <p>Origin: hardware-blit presentation popularized by VulkanMod's renderer and ported to
- * the GL pipeline by Tritium (craftamethyst); direction independently confirmed by Mojang
+ * <p>Origin: hardware-blit presentation ported to the GL pipeline by
+ * Tritium (craftamethyst); direction independently confirmed by Mojang
  * adopting the same replacement in 1.21.2+. Implemented as a cancellable HEAD inject at the
  * {@link RenderTarget} level per project compatibility rules - it composes with upstream
  * @Redirects instead of competing for instructions, unlike an exclusive encoder redirect.
+ * The upstream notice ships in META-INF/licenses/Tritium.txt.
  *
  * <p>Gated {@code <1.21.4}: from 1.21.2 vanilla performs this optimization natively and
  * {@code _blitToScreen} no longer exists to inject into.

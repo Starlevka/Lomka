@@ -3,6 +3,24 @@
 Release notes for the legacy builds: Minecraft **1.7.10**, **1.8.9** and **1.12.2**, on **Forge**
 and on **Ornithe**. The modern variants (1.16.5 - 26.3) are tracked in [CHANGELOG.md](CHANGELOG.md).
 
+## [0.8.0] - 2026-10-19
+
+### Configuration
+- Deferred settings-screen metadata until the editor needs it, skipped default flag lookups for an empty startup configuration and removed temporary arrays from standalone flag checks. Override precedence and dependent groups are preserved on Forge and Ornithe.
+- Added a scrolling mixin settings screen with green/red switches, short English hover descriptions, default reset and restart notification. Open it from the mod list: Mod Menu on Fabric/Ornithe, native configuration on Forge/NeoForge.
+- Preserved the existing properties file and startup-only application of optimization flags. Required mixin pairs share one switch; unknown overrides are retained.
+
+### Bug Fixes
+- Preserved real NUL characters in the creative search index by promoting character storage to ints when needed. Forge and Ornithe 1.12.2.
+
+### New
+- Corrected the Feather field names used by the three search-index mixins on Ornithe 1.12.2.
+- Reduced creative search-index storage with byte offsets and automatic char/int promotion. After building, trims unused numerical capacity while preserving the object list and its iterators. Forge and Ornithe 1.12.2.
+- Skipped regex processing for plain translations when reading language files, reducing temporary allocations without retaining a cache. Preserves line parsing, duplicate keys, stream ownership and Forge's language-loading hook. Default-priority overwrites on Forge and Ornithe 1.7.10, 1.8.9 and 1.12.2.
+- Creative search index patches on 1.12.2, Forge and Ornithe. The index is built with packed rank pairs, a search with many matches collects its results through a local bitmask instead of a hash set, and the character and word lists use compact char storage, while offsets start as bytes and widen when needed. Sparse matches, the binary searches and the diagnostic comparison log are unchanged. The `SuffixArray` class does not exist below 1.12.2, so the patches are absent there. **NEW**
+- Block model facing selection without the per-side vector allocation. `FaceBakery`'s facing selector - `getFacingFromVertexData` on Forge, `getFacing` on Ornithe - now reads the dominant component of the normalized cross product directly instead of looping the direction enum and building one vector per side. On 1.8.9 and 1.12.2, both loaders. Verified identical to the real method on 3 634 952 inputs across all four build targets, including the degenerate-quad and non-finite cases where vanilla's dot products collapse to NaN and the answer falls back to UP. **NEW**
+- Lazy identifier string caching on Forge and Ornithe 1.7.10, 1.8.9 and 1.12.2. Separate source trees retain their version-specific target names and vanilla parsing. Adapted from ishland's C2ME implementation with priority 999, author attribution and the packaged MIT notice. HolderSetCodec is absent in these versions. **NEW**
+
 ## [0.7.0] - 2026-10-10
 
 First legacy release, on both loaders: **4** patches on 1.7.10 Forge, **8** on 1.8.9, **12** on 1.12.2;
