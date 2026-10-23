@@ -22,21 +22,30 @@ package lomka.starl.config;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.io.InputStream;
+import java.io.IOException;
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 
+//? if >=1.17 {
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+//?} else {
+/*import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+*///?}
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /**
  * Runtime switchboard for Lomka's mixins: on first launch the shipped
  * {@code config/lomka-mixins.properties} starts empty except for a notice, and each
- * line a user adds forces one patch on or off:
+ * line a user adds controls one optimization group:
  * <pre>
  *   net.minecraft.core.MixinCursor3D = false
  * </pre>
@@ -47,40 +56,34 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  */
 public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
+    //? if >=1.17 {
     private static final Logger LOGGER = LoggerFactory.getLogger("Lomka/MixinConfig");
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger("Lomka/MixinConfig");*/
+    //?}
     private static final String WIKI_URL = " https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration";
     private static final String MIXIN_PREFIX = "lomka.starl.mixins.";
     private static volatile Properties options = new Properties();
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        String value = lomka$lookup(mixinClassName);
-        return value == null || value.equalsIgnoreCase("true") || value.equals("1");
+        Properties startup = options;
+        // These properties are owned by the plugin and never have a defaults chain.
+        if (!startup.isEmpty() && !LomkaMixinConfig.isEnabled(mixinClassName, startup)) {
+            return false;
+        }
+
+
+        return true;
     }
 
-    /**
-     * Resolves a mixin's enable/disable flag tolerating the several name forms Mixin
-     * may hand to shouldApplyMixin: the config-declared short name.
-     */
-    private static String lomka$lookup(String mixinClassName) {
-        String v = options.getProperty(mixinClassName);
-        if (v != null) return v;
-        String stripped = mixinClassName.startsWith(MIXIN_PREFIX)
-                ? mixinClassName.substring(MIXIN_PREFIX.length()) : mixinClassName;
-        v = options.getProperty(stripped);
-        if (v != null) return v;
-        String simple = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
-        return options.getProperty(simple);
-    }
-
-    /** Both mixin generations route here - see the overload note at the bottom of this class. */
     private static void lomka$loadOptions() {
-        Path file = Path.of("config", "lomka-mixins.properties");
+        Path file = Paths.get("config", "lomka-mixins.properties");
 
         if (!Files.isReadable(file)) {
             try {
                 Files.createDirectories(file.getParent());
-                Files.writeString(file, lomka$defaultConfig());
+                Files.write(file, lomka$defaultConfig().getBytes(StandardCharsets.UTF_8));
                 LOGGER.info("Created default {}", file);
             } catch (Exception e) {
                 LOGGER.info("Could not create {} - all mixins stay enabled", file, e);
@@ -90,7 +93,7 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
         try {
             Properties loaded = new Properties();
-            loaded.load(Files.newInputStream(file));
+            try (java.io.Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) { loaded.load(reader); }
             options = loaded;
 
             Set<String> packaged = new java.util.HashSet<>(lomka$packagedMixins());
@@ -136,45 +139,70 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
     }
 
     private static String lomka$defaultConfig() {
-        return """
-                # Mixin configuration file for Lomka mod.
-                #
-                # Each line overrides a single optimization patch at runtime:
-                #   <fully.qualified.MixinName> = true|false
-                #
-                # Missing keys stay enabled, so this file only needs entries for
-                # patches you want to turn OFF. Note that disabling patches reduces
-                # performance and may change behavior; this file is intended for
-                # debugging and mod-compatibility triage.
-                #
-                # The full list of mixins with descriptions lives here:
-                # """ + WIKI_URL + "\n#\n# By default, this file is empty except for this notice.\n";
+        return "# Lomka mixin overrides. Missing keys are enabled.\n"
+                + "# Use the mod-list settings screen or set <mixin>=false.\n"
+                + "# Dependent patches are toggled together. Restart Minecraft to apply.\n"
+                + "# " + WIKI_URL + "\n";
     }
 
     /** Reads the packaged, version-resolved mixin list from our own config resource. */
-    private static List<String> lomka$packagedMixins() {
-        try (var in = LomkaMixinPlugin.class.getResourceAsStream("/lomka.mixins.json")) {
-            if (in == null) {
-                LOGGER.warn("Packaged lomka.mixins.json not found - key validation skipped");
-                return Collections.emptyList();
-            }
-
-            var root = com.google.gson.JsonParser.parseReader(
-                    new java.io.InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-            List<String> out = new ArrayList<>();
-
-            for (String section : new String[] {"client", "mixins", "server"}) {
-                var array = root.getAsJsonArray(section);
-                if (array != null) {
-                    array.forEach(entry -> out.add(entry.getAsString()));
-                }
-            }
-            return out;
-        } catch (Exception e) {
-            LOGGER.warn("Failed to read packaged mixin list - key validation skipped", e);
-            return Collections.emptyList();
-        }
+    public static Properties startupOptions() { Properties copy = new Properties(); copy.putAll(options); return copy; }
+    private static List<String> packagedCache;
+    public static synchronized List<String> lomka$packagedMixins() {
+        if (packagedCache == null) packagedCache = Collections.unmodifiableList(lomka$readPackagedMixins());
+        return packagedCache;
     }
+    private static List<String> lomka$readPackagedMixins() {
+		List<String> out = new ArrayList<String>();
+		InputStream in = LomkaMixinPlugin.class.getResourceAsStream("/lomka.mixins.json");
+		if (in == null) {
+			LOGGER.warn("Packaged lomka.mixins.json not found - key validation skipped");
+			return out;
+		}
+
+		try {
+			ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+			byte[] chunk = new byte[4096];
+			int read;
+			while ((read = in.read(chunk)) > 0) {
+				buffer.write(chunk, 0, read);
+			}
+
+			String text = new String(buffer.toByteArray(), StandardCharsets.UTF_8);
+			int i = 0;
+			while (i < text.length()) {
+				int open = text.indexOf('[', i);
+				if (open < 0) {
+					break;
+				}
+				int close = text.indexOf(']', open);
+				if (close < 0) {
+					break;
+				}
+				String array = text.substring(open + 1, close);
+				int quote = array.indexOf('"');
+				while (quote >= 0) {
+					int end = array.indexOf('"', quote + 1);
+					if (end < 0) {
+						break;
+					}
+					out.add(array.substring(quote + 1, end));
+					quote = array.indexOf('"', end + 1);
+				}
+				i = close + 1;
+			}
+		} catch (Exception e) {
+			LOGGER.warn("Failed to read packaged mixin list - key validation skipped", e);
+			return Collections.emptyList();
+		} finally {
+			try {
+				in.close();
+			} catch (IOException ignored) {
+				// Nothing useful to do about a failure to close a read-only stream.
+			}
+		}
+		return out;
+	}
 
     @Override public String getRefMapperConfig() { return null; }
     @Override public List<String> getMixins() { return Collections.emptyList(); }

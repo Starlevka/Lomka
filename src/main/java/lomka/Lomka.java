@@ -61,14 +61,24 @@ public final class Lomka {
 
         public Forge() {
             Lomka.init();
+            if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+                lomka.starl.config.LomkaClientConfig.register();
+            }
         }
     }*/
     //?} else if neoforge {
     /*@Mod(Lomka.MOD_ID)
     public static final class NeoForge {
 
-        public NeoForge() {
+        public NeoForge(net.neoforged.fml.ModContainer container) {
             Lomka.init();
+            //? if >=1.21.9 {
+            if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
+            //?} else {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            //?}
+                lomka.starl.config.LomkaClientConfig.register(container);
+            }
         }
     }*/
     //?}

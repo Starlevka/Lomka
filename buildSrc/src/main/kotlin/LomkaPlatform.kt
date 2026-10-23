@@ -39,11 +39,8 @@ private val MIXIN_SOURCE_ROOT = "lomka/starl/mixins"
  * `ResourceEntry` cannot load on a 1.16.5 JVM, and the 1.16.5 PalettedContainer has no
  * `Data` holder to key that memo on anyway (palette + BitStorage live in separate fields).
  * `AxisPoseRotate`/`BlockStepSweep` stay excluded: their only consumers (PoseStack,
- * BlockGetter) are gated >=1.19+ in the json5. `config` below 1.17: unchanged - the modern
- * `LomkaMixinPlugin` needs a text block and `var` (Java 15 / 10) and `JsonParser.parseReader`
- * (Gson 2.8.6). 1.16.5 is a Java 8 target shipping **Gson 2.8.0** and has neither, so the
- * class cannot even compile there - the legacy tree solves this with its own Java 8 + Log4j
- * + no-Gson plugin. The json5 drops the `"plugin"` key for the same range.
+ * BlockGetter) are gated >=1.19+ in the json5. The configuration model/plugin use Java 8
+ * and a loader-neutral parser so the 1.16.5 variant can expose the same settings.
  *
  * When narrowing per file, keep this list in sync with the json5 `<1.19` block: whatever a
  * listed mixin imports has to compile, and whatever no listed mixin imports must stay out
@@ -57,7 +54,22 @@ private val MIXIN_ONLY_JOML_HELPERS_BELOW_1_19 = listOf(
     "lomka/starl/utils/math/AxisPoseRotate.java",
     "lomka/starl/utils/math/BlockStepSweep.java"
 )
-private val MIXIN_PLUGIN_BELOW_1_17 = listOf("lomka/starl/config")
+
+/**
+ * The competitor arbitration table, excluded below 1.21.4.
+ *
+ * Every patch in the table lives on 1.21.4+ - `Model#resetPose` (1.21.4+),
+ * `DynamicUniformStorage#writeUniform` (1.21.6+), `FrameBufferCache#getFbo`
+ * (26.2+) - so older variants ship no competing anchor and have nothing to step
+ * aside for. The source file carries the same floor as a Stonecutter conditional
+ * and the plugin's deferral check is gated with it, so nothing in an old variant
+ * references the class; this exclusion only keeps the file out of the old source
+ * sets instead of compiling it into an empty unit.
+ */
+private val COMPAT_ARBITRATION_BELOW_1_21_4 = listOf(
+    "lomka/starl/config/LomkaCompat.java"
+)
+
 
 @OptIn(StonecutterExperimentalAPI::class)
 fun Project.lomkaPlatform(loader: Loader) {
@@ -87,6 +99,12 @@ fun Project.lomkaPlatform(loader: Loader) {
 
 	val mainSourceSet = the<JavaPluginExtension>().sourceSets.getByName("main")
 	val mainSources = mainSourceSet.java
+	if (loader == Loader.FabricO || loader == Loader.FabricM) {
+		mainSources.srcDir(rootProject.file("src/headers/java"))
+	}
+	// Optional Mod Menu interfaces are compile-only signatures, never runtime classes.
+	tasks.withType<Jar>().configureEach { exclude("com/terraformersmc/modmenu/**") }
+
 	val parsed = sc.current.parsed
 
 	val mixinsJson = sc.process(
@@ -148,11 +166,6 @@ if (loader == Loader.Forge && parsed >= "1.19") {
 	if (parsed < "1.18") {
 		logger.lifecycle("Excluding record helpers below 1.18: {}", MIXIN_ONLY_RECORDS_BELOW_1_18)
 		mainSources.exclude(MIXIN_ONLY_RECORDS_BELOW_1_18)
-	}
-	// The modern plugin cannot compile on 1.16.5's Java 8 + Gson 2.8.0 target.
-	if (parsed < "1.17") {
-		logger.lifecycle("Excluding the modern mixin plugin below 1.17: {}", MIXIN_PLUGIN_BELOW_1_17)
-		mainSources.exclude(MIXIN_PLUGIN_BELOW_1_17.map { "$it/**" })
 	}
 
 	if (parsed < "1.20.2") {
