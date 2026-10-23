@@ -45,7 +45,7 @@ ext.lomkaMcVersion = project.minecraft_version
 
 sourceSets {
 	main {
-		java { srcDirs = ["$buildDir/generated-src/java"] }
+		java { srcDirs = ["$buildDir/generated-src/java", rootProject.file("../../src-ornithe/headers/java")] }
 		resources { srcDirs = ["$buildDir/generated-src/resources"] }
 	}
 }
@@ -63,7 +63,7 @@ tasks.register('runLomkaPreprocessor') {
 
 		generateMixinConfig(file("$buildDir/generated-src/java"),
 			new File(file("$buildDir/generated-src/resources"), 'lomka.mixins.json'),
-			[refmap: 'lomka-refmap.json'])
+			[refmap: 'lomka-refmap.json', minVersion: '0.8'])
 	}
 }
 
@@ -86,6 +86,10 @@ processResources {
 	inputs.property 'mcversion', project.minecraft_version
 
 	filesMatching('fabric.mod.json') {
+		// expand interprets the backslash escapes of the file as well, so the manifest must
+		// not carry a JSON escape: a raw newline would make the packaged manifest invalid.
 		expand 'version': lomkaModVersion, 'mcversion': project.minecraft_version
 	}
 }
+
+tasks.withType(Jar).configureEach { exclude 'com/terraformersmc/modmenu/**' }

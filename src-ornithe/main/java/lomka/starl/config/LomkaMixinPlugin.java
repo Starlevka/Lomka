@@ -75,27 +75,9 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-		String value = lomka$lookup(mixinClassName);
-		return value == null || value.equalsIgnoreCase("true") || value.equals("1");
-	}
-
-	/**
-	 * Resolves a mixin's flag tolerating the several name forms Mixin may hand over: the
-	 * fully qualified name as declared in the config, the same name without our package prefix, or
-	 * the simple class name.
-	 */
-	private static String lomka$lookup(String mixinClassName) {
-		String v = options.getProperty(mixinClassName);
-		if (v != null) {
-			return v;
-		}
-		String stripped = mixinClassName.startsWith(MIXIN_PREFIX)
-				? mixinClassName.substring(MIXIN_PREFIX.length()) : mixinClassName;
-		v = options.getProperty(stripped);
-		if (v != null) {
-			return v;
-		}
-		return options.getProperty(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1));
+		Properties startup = options;
+        // These properties are owned by the plugin and never have a defaults chain.
+        return startup.isEmpty() || LomkaMixinConfig.isEnabled(mixinClassName, startup);
 	}
 
 	private static void lomka$loadOptions() {
@@ -196,7 +178,13 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 	 * for this file - {@code client}, {@code mixins} and {@code server} are its only arrays of
 	 * strings. Failures degrade to "key validation skipped", never to a broken boot.
 	 */
-	private static List<String> lomka$packagedMixins() {
+	public static Properties startupOptions() { Properties copy = new Properties(); copy.putAll(options); return copy; }
+    private static List<String> packagedCache;
+    public static synchronized List<String> lomka$packagedMixins() {
+        if (packagedCache == null) packagedCache = Collections.unmodifiableList(lomka$readPackagedMixins());
+        return packagedCache;
+    }
+    private static List<String> lomka$readPackagedMixins() {
 		List<String> out = new ArrayList<String>();
 		InputStream in = LomkaMixinPlugin.class.getResourceAsStream("/lomka.mixins.json");
 		if (in == null) {

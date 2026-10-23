@@ -26,7 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 import cpw.mods.fml.common.Mod;
 //$ end
 
-@Mod(modid = Lomka.MOD_ID)
+@Mod(modid = Lomka.MOD_ID, guiFactory = "lomka.starl.config.LomkaGuiFactory")
 public final class Lomka {
 
 	public static final String MOD_ID = "lomka";

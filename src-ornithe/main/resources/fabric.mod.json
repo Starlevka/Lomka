@@ -1,30 +1,35 @@
 {
-	"schemaVersion": 1,
-	"id": "lomka",
-	"version": "${version}",
-	"name": "Lomka",
-	"description": "Client and server optimization mixin mod.",
-	"authors": [
-		"Starlev"
-	],
-	"contact": {
-		"homepage": "https://github.com/Starlevka/Lomka",
-		"sources": "https://github.com/Starlevka/Lomka"
-	},
-	"license": "LGPL-3.0-only",
-	"icon": "assets/lomka/icon.png",
-	"environment": "*",
-	"entrypoints": {
-		"init": [
-			"lomka.Lomka"
-		]
-	},
-	"mixins": [
-		"lomka.mixins.json"
-	],
-	"depends": {
-		"fabricloader": ">=0.14.0",
-		"minecraft": "${mcversion}",
-		"osl-entrypoints": ">=0.4.0"
-	}
+  "schemaVersion": 1,
+  "id": "lomka",
+  "version": "${version}",
+  "name": "Lomka",
+  "description": "Mix of small optimizations for your Minecraft",
+  "authors": [
+    "Starlev"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Starlevka/Lomka",
+    "sources": "https://github.com/Starlevka/Lomka"
+  },
+  "license": "LGPL-3.0-only",
+  "custom": {
+    "lomka:credits": "Includes adaptations from Collections Of Optimizations (LGPL-3.0-only) by Misanthropy, EfficientHashing (LGPL-3.0-only) by ZZZank, C2ME (MIT) by ishland and ZakoOpt (LGPL-3.0) by Zako; the hardware-blit path references Tritium (MIT). License texts and per-project notices ship in META-INF/licenses."
+  },
+  "icon": "assets/lomka/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "init": [
+      "lomka.Lomka"
+    ],
+    "modmenu": [
+      "lomka.starl.config.LomkaModMenu"
+    ]
+  },
+  "mixins": [
+    "lomka.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "${mcversion}"
+  }
 }

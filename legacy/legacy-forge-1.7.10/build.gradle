@@ -42,3 +42,17 @@ dependencies {
 	compileOnly lomkaVersions.uniMixins
 	compileOnly lomkaVersions.forgeUniversal
 }
+
+def guiApiOutput = file("$buildDir/forge-gui-api")
+def guiApiCompile = tasks.register('compileForgeGuiApi', JavaCompile) {
+    source fileTree('src/compileOnly/java')
+    classpath = sourceSets.main.compileClasspath.filter { it != guiApiOutput }
+    destinationDirectory.set(guiApiOutput)
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-proc:none']
+    dependsOn 'deobfBinJar'
+}
+sourceSets.main.compileClasspath = files(guiApiOutput) + sourceSets.main.compileClasspath
+tasks.named('compileJava') { dependsOn guiApiCompile }
