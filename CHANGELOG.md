@@ -9,6 +9,7 @@ The legacy Forge / Ornithe builds (1.7.10, 1.8.9, 1.12.2) are tracked separately
 
 - Added cached string representation for `GlDebug.LogEntry` to eliminate repeated allocations when the same OpenGL debug message is logged repeatedly. Benchmark: ~8.24x speedup for 100 repeated calls, 0 byte allocation vs ~26 bytes/op. (26.2+) **NEW**
 - Used static `HexFormat` instance for `GlDebug.printUnknownToken` to avoid repeated allocations. (26.2+) **NEW**
+- Added cached StackWalker result for `VulkanDebug.onDebugMessage` to eliminate repeated allocations. Benchmark: ~322x speedup, 0 byte allocation vs ~176 bytes/op. (26.2+) **NEW**
 
 ## [0.8.0] - 2026-10-23
 
