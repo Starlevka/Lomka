@@ -3,69 +3,82 @@
 Covers the modern variants (1.16.5 - 26.3).
 The legacy Forge / Ornithe builds (1.7.10, 1.8.9, 1.12.2) are tracked separately in [CHANGELOG_LEGACY.md](CHANGELOG_LEGACY.md).
 
-## [0.8.0] - 2026-10-19
-
-### Configuration
-- Deferred settings-screen metadata until the editor needs it, skipped default flag lookups for an empty startup configuration and removed temporary arrays from standalone flag/compatibility checks. Override precedence, dependent groups and compatibility checks are preserved.
-- Added a scrolling mixin settings screen with green/red switches, short English/Russian hover descriptions, default reset and restart notification. Open it from the mod list: Mod Menu on Fabric/Ornithe, native configuration on Forge/NeoForge.
-- Preserved the existing properties file and startup-only application of optimization flags. Required mixin pairs share one switch; unknown overrides are retained.
-- Replaced the chunk compile queue invoker with version-gated AW/AT access.
-
-### Build
-- Collected Forge's remapped JAR instead of its disposable development JAR, and delayed development-artifact cleanup until remapping finishes, so stale Forge binaries no longer stay in the shared output folder.
+## [Unreleased]
 
 ### Performance
-- Checked SNBT keys without regex matchers while retaining version-specific grammar (1.18.2+), and escaped SNBT string values directly into the output buffer (1.21.6+). No cached NBT output or binary-NBT changes.
-- Removed packet-type diagnostic string caching: ordinary packet encoding and decoding do not use it.
-- Specialized unflagged literal and prefix resource-pack filters with string operations, retaining original predicates for other regex syntax and custom predicate implementations. (1.19.2+)
-- Reused resolved tint layers in a bounded per-thread cache while retaining vanilla chunk/layer maps, locks, colours and invalidation. Removed the additional 512-slot per-chunk tables and replacement chunk store. (1.18.2+)
-- Cached fixed direction rotation components while returning fresh mutable quaternions. Preserves the direct identity path and observes changed public math constants on older versions. (1.18.2+)
-- Removed the intermediate direction-array clone from `Direction.allShuffled`, preserving independent results and the random-number sequence. (1.19.2+)
-- Skipped regex processing for plain translation strings while loading language files, reducing temporary allocations without caching dictionaries. Preserves formatting, error handling, stream ownership and NeoForge component translations. (1.16.5-26.3)
-- `MixinRenderTypes` caches the two per-entity outline render types by texture key, bypassing the pair-keyed memoized lookup. The cache idea is adapted from ZakoOpt; the mixin runs at priority 999, so ZakoOpt's own cache stays the outer one and answers first. (1.21-26.1) **NEW from OLD**
-- Packed suffix-array sorting keys during client search-index construction. Preserves vanilla's suffix order and the equal-key permutation of the sort, and keeps the word index and offset lists packed. (1.16.5+)
-- Reduced search-index storage with byte offsets that widen to chars or ints when needed, alongside packed character and word lists. Index construction trims unused capacity from the four numerical lists while preserving the object list and its iterators. (1.16.5+)
-- Wrapped only multipart list iteration: known immutable selections use indexing, foreign lists retain their original iterator. Vanilla selection, seed setup and NeoForge context remain intact. (1.21.6+)
-- Skipped low-precision vector normalization divisions when the packet scale is one, preserving quantization and the original byte-write sequence. (1.21.9+)
-- Read quad centroids directly from native vertex memory during transparent mesh preparation. The original output allocation is kept on 1.21.9-26.1 for the pooling hooks, 26.2+ uses caller-owned output, and unsupported buffer layouts keep the original decoder. **NEW from OLD**
-- Selected baked face directions with finite component comparisons instead of a direction-array clone and dot-product loop. Each version keeps its own normalization, tie order and degenerate-face fallback. **NEW from OLD**
-- Restored flat XY/XYZ quadrant rotation tables during model preparation, in one independently configurable mixin. Vertex-index rotation keeps vanilla behaviour. **NEW from OLD**
-- Reduced `TextureUtil.solidify` scratch storage by using nontransparent propagated colors as BFS visitation markers. Source order, neighbor order, tie resolution and pixel access are preserved. This runs during cutout texture preparation, not per-frame rendering. (1.21.11-26.3) **NEW from OLD**
-- Skipped accumulated resource-stack traversal for packs without a filter. Filtered packs retain the original clearing rules.
-- Built ZIP resource paths with direct concatenation instead of `String.format`, retaining archive lookup and overlay handling.
-- Checked resource-pack namespace/path filters with short-circuit loops, preserving rule order and regex behaviour while avoiding stream pipelines.
-- Replaced the `NetworkPayload.resolve` and registry-free `HolderSetCodec.decodeWithoutRegistry` injections with direct overwrites, removing their injection callbacks while retaining the existing algorithms and version ranges.
-- Resolved received network tag IDs through a primitive iterator and pre-sized lists instead of per-ID stream pipelines. Registry lookup semantics, unknown-ID filtering, ordering, duplicates and immutable output lists are preserved; packet formats are unchanged.
-- Cached `ResourceLocation` / `Identifier#toString` lazily, adapted from ishland's C2ME implementation with priority 999 so its overwrite takes precedence. The joined string stays cached while the identifier is live; upstream attribution and the MIT notice are included.
-- Cached the raw list codec and pre-sized the intermediate direct-holder list in registry-free `HolderSetCodec` decoding. Error/partial-result handling, reference rejection and the final immutable copy are preserved; Minecraft 26.3 removed this branch.
-- `FrameBufferCache#getFbo` overwrite ported down from 26.3 to 26.2. Vanilla allocates a fresh `CacheKey` on every lookup and throws it away again on the common hit, since the set of FBO topologies is tiny and stable. The overwrite fills one reused exact-length `int[]`, recomputes the hash inline and resolves the hit with one map probe and no allocation; a miss falls through to the exact vanilla path. (>=26.2)
-  - The two versions disagree: the class moved packages, and 26.3 added a `mipOffset` parameter to `getFbo`, to `CacheKey`'s constructor and to `createFbo`. The mixin keeps the renderpearl package, because a second copy under `blaze3d` would need its own config entry per version, and forks the imports plus the three `mipOffset` sites as Stonecutter conditionals.
-  - The probe key is sound because vanilla's `CacheKey#equals` compares only the precomputed `hash` and the `int[] data`. The key is mutated in place through `MixinCacheKey`; this is a hard dependency, since disabling only the `getFbo` overwrite leaves a dangling cast at runtime.
-  - Scope: all three call sites are render-pass setup, so this is a per-render-pass path and not a per-frame one. Over two million fuzzed topologies the overwrite returns the identical FBO id as vanilla, and its inline hash is bit-identical to `Arrays.hashCode`.
 
-### Bug Fixes
-- Returned independent mutable chunk-status lists by copying a private template, preventing one caller from modifying later results.
-- Guarded uniform palette cache entries with a read-generation identity, so readers cannot retain an old value after an in-place palette read. Invalidation covers normal and exceptional read exits. (1.18.2+)
-- Preserved real NUL characters in the search index by promoting character storage to ints when needed, keeping NUL distinct from the negative terminator. (1.16.5+)
-- Limited the collision-shape cache fast path to the exact `CollisionContext.empty()` singleton. Position, placement, entity, custom and fluid-collision contexts retain block dispatch, including contexts without an entity.
-- Reworked the chunk compile queue to select against the current camera and preserve insertion-order ties and vanilla quota resets, including an empty queue. Cancelled tasks are compacted in one indexed pass; repeated sorting on task additions was removed. (>=1.21.4)
-- Replaced the injection callbacks of the model bake, the chunk compile queue and the two search-index patches with direct overwrites, so they no longer allocate a callback per call. Selection, seeding, part order, task order, quota resets, the search order and the NeoForge model context are unchanged. Because an overwrite replaces the target method, a foreign injection anchored to the chunk compile queue's `poll` no longer runs against it. (1.16.5+)
-- Matched Forge/NeoForge's `SectionPos(int, int, int)` constructor access to the existing Fabric access widener, fixing compilation of the existing SectionPos mixin when Minecraft artifacts are rebuilt.
-- `joml.sinLookup` was documented as overridable with `-D` but was not. The plugin null-checked `joml.fastmath` and `joml.sinLookup.bits` around their defaults and then set `joml.sinLookup` unconditionally, so `-Djoml.sinLookup=false` was silently discarded. All three properties keep the null-check now. `org.joml.Math` consults `SIN_LOOKUP` only inside its `FASTMATH` branch, so `joml.fastmath` is the load-bearing flag and `-Djoml.fastmath=false` alone restores `java.lang.Math` for all three.
-- Fixed `dropDevArtifacts` making every subsequent build of the nine double-compile Loom variants (1.16.5 - 1.21.11, Fabric) fail with `RemapJar` reporting "Input file does not exist": the cleanup deleted the files inside `versions/<v>/build/devlibs` but left the directory, and the dev jar is a genuine `remapJar` input declared as a plain `File`, so Gradle inferred no dependency that would rebuild it. The cleanup now removes the whole directory and runs after the sources jar, which writes into the same directory.
+- Added cached string representation for `GlDebug.LogEntry` to eliminate repeated allocations when the same OpenGL debug message is logged repeatedly. Benchmark: ~8.24x speedup for 100 repeated calls, 0 byte allocation vs ~26 bytes/op. (26.2+) **NEW**
+- Used static `HexFormat` instance for `GlDebug.printUnknownToken` to avoid repeated allocations. (26.2+) **NEW**
+
+## [0.8.0] - 2026-10-23
+
+### New
+
+- Added an in-game optimization menu with English and Russian names, short descriptions, default reset and a restart reminder. Open it through Mod Menu on Fabric or the Forge/NeoForge mod list.
+- Required companion mixins share one switch. The menu follows the packaged mixin order, with `com.mojang` before `net.minecraft`, independently of the selected language.
+- Added compatibility deferral for Polydium's frustum, task queue, model reset and uniform-buffer patches. Disabled switches name the competing patch; saved user preferences remain available when it is removed.
+
+### Performance
+
+- Added indexed pose-stack storage, retaining independent pushed poses and standard Deque behavior. (1.16.5–1.21.4) **NEW**
+- Built independent inverse matrices for item glint and breaking overlays with fewer copies, preserving custom matrix behavior and constructor-return hooks. (1.20.1+) **NEW**
+- Updated pose and normal matrix multiplication, and extended model transformation math with composition, direct hash calculation and hash-checked string reuse. (Pose: 1.21+; Transformation: 1.20.1+) **REWORK**
+- Added frustum copying and visibility checks with fewer matrix and vector operations. Its bounded camera-cube adjustment can choose a different camera position from vanilla. (1.21+) **NEW from OLD**
+- Skipped locking empty outbound queues and combined network flushes within an event-loop turn. (1.21+) **NEW**
+- Reduced task-queue polling in the existing event-loop patch. (1.21+) **REWORK**
+- Added camera fluid checks using live projection parameters, including the camera-specific fluid height rule on 26.3. (26.1+) **NEW from OLD**
+- Kept uniform light layers compact when writes repeat their current value. (1.20.1+) **NEW from OLD**
+- Added a fixed-size iterator for `SectionPos.blocksInside()`, preserving coordinate order and mutable-position reuse; custom bounds retain the original path. (1.16.5+) **NEW**
+- Removed the entity render-type texture cache to reduce overlap with other rendering mods.
+- Read quad centres directly from vertex memory when preparing transparent meshes. Existing output ownership is preserved; unsupported layouts retain the original decoder. (1.21.9+) **NEW from OLD**
+- Restored model face-direction selection using component comparisons and precomputed quadrant rotations. Version-specific ties and degenerate-face results are preserved. (FaceBakery: all modern variants; quadrant rotations: 1.21.11+) **NEW from OLD**
+- Reduced texture-edge preparation memory by marking visited pixels through propagated colors. (1.21.11+) **NEW from OLD**
+- Updated animated texture atlases with one shared list of changed frames. (1.21.6+) **REWORK**
+- Collected outgoing chunk heightmaps in an `EnumMap`, retaining filters and defensive array copies. (1.21.6+) **NEW**
+- Used bitwise rounding for positive power-of-two multiples, with the original fallback and overflow behavior. (Integer: 1.18.2+; long: 26.2+) **NEW**
+- Added compact suffix-array construction and storage, preserving vanilla sorting, equal-key order and the distinction between NUL characters and the terminator. (1.16.5+) **NEW**
+- Skipped regex processing for plain translations without caching dictionaries, preserving parsing and stream ownership. (1.16.5+) **NEW**
+- Cached resource identifier strings. (1.16.5+) **NEW**
+- Checked SNBT keys without regex matchers and escaped string values directly into the output buffer. Key grammar remains version-specific; binary NBT is unchanged. (Keys: 1.18.2+; string escaping: 1.21.6+) **NEW**
+- Reused resolved block-tint layers in a bounded per-thread cache, retaining vanilla maps, locks and invalidation. (1.18.2+) **NEW**
+- Cached direction rotation components while returning independent mutable quaternions, and removed the intermediate array clone when shuffling directions. (Rotations: 1.18.2+; shuffled directions: 1.19.2+) **REWORK**
+- Added early squared-distance rejection for stock integer vectors; custom subclasses retain virtual metric calls. (1.18.2+) **NEW**
+- Reduced resource-pack lookup allocations with simple-pattern filters, direct ZIP paths and short-circuit filter checks. Complex regex patterns and custom predicates keep their original behavior. **NEW**
+- Reused namespace maps when only one manager yields resources and skipped resource-stack traversal for packs without filters. **REWORK**
+- Read network tag IDs through primitive iterators and pre-sized lists, and reused codecs and intermediate lists during registry-free holder-set decoding. Packet formats and decoding error handling are unchanged. **NEW**
+- Fixed the small holder-set lookup poisoning the JVM-wide `List#contains` profile. The patch scanned `contents.contains(holder)`, and the JDK routes every `List#contains` caller through one shared `Object.equals` call site inside `ImmutableCollections$List12.indexOf`, with the probe as the receiver. Passing holder probes through it made that shared call site polymorphic, after which `equals` stopped being inlined and every other `List#contains` in the process paid for a virtual call - measured at +122% to +159% on unrelated list lookups, from as few as ten calls. The scan is now written out by hand, with the same comparisons in the same order and the probe still the receiver, so the shared call site is left alone. Lookup results are unchanged. (1.19.2+) **REWORK**
+- Skipped normalization divisions for unit-scale network vectors and replaced render-buffer modulo with a conditional reset. (Network vectors: 1.21.9+; render buffers: 1.21.6+) **NEW**
+- Traversed known immutable multipart-model lists by index; foreign lists keep their iterators, and vanilla selection, random seeds and NeoForge context are preserved. (1.21.6+) **NEW**
+- Selected the nearest chunk rebuild and compacted cancelled tasks in one pass, retaining current-camera distances, insertion-order ties and vanilla quotas. (1.21.4+) **NEW**
+- Deferred menu metadata loading and reduced configuration lookup allocations. **REWORK**
+
+### Bug fixes
+
+- Restored vanilla per-block palette reads. The uniform cache now serves heightmap probes only, and read-generation tracking prevents stale entries after normal or exceptional data reads.
+- Restored independent mutable `VoxelShape.toAabbs()` results. Shared decompositions require an unchanged source snapshot and are bounded to 32 boxes and 4096 storage bits; views and foreign storage retain vanilla behavior.
+- Restricted cached block collision shapes to the exact empty-context singleton, preserving dispatch for entity, position, placement, custom and fluid-collision contexts.
+- Returned independent chunk-status lists so one caller cannot alter later results.
+- Restored vanilla built-in pack metadata parsing and error fallback while retaining validated path reuse. (1.20.1–26.2)
+- Respected all explicit JOML `-D` overrides, including `joml.sinLookup=false`.
+- Matched Forge/NeoForge SectionPos constructor access to Fabric's access widener when rebuilding Minecraft artifacts.
+- Fixed artifact cleanup deleting inputs needed by later Fabric remapping, and collected Forge's remapped shipping JAR rather than its development JAR.
+- Pruned stale generated sources during builds.
 
 ### Removed
-- Removed the per-instance BlockModelLighter state memo and its settings entry. The additional arrays and probing lacked a demonstrated full-AO benefit.
-- Limited destination-based Transformation.inverse to 1.20.1-1.21.4, where vanilla still uses it for model UV lock.
-- Removed the face-sturdiness bitmask mixin. Existing-array benchmarks did not justify its extra fields and checks; its saved array reference also retained pre-deduplication arrays when used with FerriteCore.
-- Removed `MixinRenderSection` timed parking from chunk upload retries. Vanilla polling is restored because scheduler wakeup delays were not justified by a measured in-game benefit. (>=26.1)
-- Removed the font mixins `MixinFont`, `MixinGlyphSource`, `MixinFontSet` and `MixinSource`, together with the `IGlyphSource` duck interface behind them. They memoised the per-codepoint glyph advance and measured no benefit in game (0.1% FPS with them disabled, inside run-to-run spread): HotSpot's escape analysis already removes the per-call holders, leaving the vanilla chain at roughly 2 ns per codepoint, and the cache's own read cost was above that.
+
+- Removed the glyph-advance caches and their font mixins.
+- Removed the BlockModelLighter state memo.
+- Removed the face-sturdiness bitmask cache, including its extra fields and retained array reference.
 
 ### Changed
-- Corrected the `MixinDirect` javadoc. The patch is still worth keeping, but for a reason the old text did not mention: it avoids the `Set.copyOf` entirely below the gate, which is 256-584 bytes per `HolderSet.Direct` instance, and those instances are built at datapack load and are never transient.
-- `MixinModel` (`Model#resetPose`) measured and confirmed rather than changed: it removes 32 bytes per entity per frame at 4 or more model parts, and is about 2.8 ns faster per call at the 7 parts of a vanilla humanoid. The 32 bytes are not escape analysis losing - vanilla's body is 37 bytes of bytecode against a `MaxInlineSize` of 35, so it does not inline from an unprofiled call site and its iterator escapes to the heap. In game the caller is `Model.setupAnim`, which is hot, so the saving there is real rather than a harness artefact. (>=1.21.4)
-- Mixin config gating consolidated. `MixinFrameBufferCache`, `MixinCacheKey` and `MixinUberGpuBuffer` now share one `>=26.2` block, and the `>=26.3` block is left holding only `MixinDynamicGpuDataStorageMapped`. This is what keeps one config entry per patch: listing a mixin in two overlapping ranges duplicates the `client` entry rather than moving it.
-- Renamed `MixinFrameBufferCacheKey` -> `MixinCacheKey`. The class name is its runtime toggle key, so an existing `MixinFrameBufferCacheKey = false` line in `lomka-mixins.properties` is now reported as an unknown key and the patch stays enabled until the line is renamed. (>=26.2)
+
+- Simplified version gates and ordered mixin registrations by package without changing client/common placement. Menu names and descriptions are shorter, with technical keys on a separate tooltip line.
+- Configuration files retain unknown keys and explicit overrides; edits apply after restart. Former suffix-array build/storage keys and SNBT key/string keys are recognized by the combined settings.
+- Renamed `MixinFrameBufferCacheKey` to `MixinCacheKey`; rename existing overrides because the old key is reported as unknown. Updated the existing framebuffer cache for the distinct 26.2 and 26.3 APIs.
+- Changed camera near-plane replacement to a cancellable injection. It can bypass other mods' body injections; compatibility with Twilight Spark's Delight remains unverified.
+- Task profiling retains Tracy zones while skipping source-location capture on 1.21.4+.
+- Added MixinExtras as a compile-time dependency on 1.21.4+; older variants use the loader-bundled version. Replaced the chunk compile queue invoker with version-gated access rules.
+- Included notices for adapted code, including C2ME, CoO, EfficientHashing, Tritium, DataStructium, ModernFix and JOML.
 
 ## [0.7.0] - 2026-10-10
 
@@ -109,7 +122,7 @@ The legacy Forge / Ornithe builds (1.7.10, 1.8.9, 1.12.2) are tracked separately
 - Removed the `Util.growByHalf` overwrite (>=1.21.6): three branches around a `Math.min`/`Math.max` pair that HotSpot compiles better than the hand-rolled form.
 
 ### Changed
-- New supported versions: **1.16.5** (Fabric) and **1.18.2** (Fabric + Forge). Both carry a real, reduced patch set rather than an empty config - 24 and 29 patches - and are the reason for most of the `//?` gates listed below. 1.16.5 + Forge has no working toolchain: `legacyforge` drives NeoForm Runtime, which refuses every pre-1.17 MCP config outright, so the `match` line stays commented out and the variant is left out of `stonecutter.properties.toml` entirely — declared, it would be a variant `publish.py` waits for a jar that can never be built.
+- New supported versions: **1.16.5** (Fabric) and **1.18.2** (Fabric + Forge). Both carry a real, reduced patch set rather than an empty config - 27 and 35 mixin entries (9 + 18 and 11 + 24) - and are the reason for most of the `//?` gates listed below. 1.16.5 + Forge has no working toolchain: `legacyforge` drives NeoForm Runtime, which refuses every pre-1.17 MCP config outright, so the `match` line stays commented out and the variant is left out of `stonecutter.properties.toml` entirely — declared, it would be a variant `publish.py` waits for a jar that can never be built.
 - The legacy Forge / Ornithe builds (1.7.10, 1.8.9, 1.12.2) moved into the repository as two source trees, `src-legacy/` for Forge and `src-ornithe/` for Ornithe, plus a separate `legacy/` Gradle build driving six per-version sub-builds, and are tracked in [CHANGELOG_LEGACY.md](CHANGELOG_LEGACY.md) - they must not interleave with this file.
 - Renamed the `Transformation#inverse` mixin back from `MixinTransformationInverse` to `MixinTransformation` (same target, same overwrite). The class name is its runtime config key, so an existing `com.mojang.math.MixinTransformation` entry works again.
 - Mixin config gating tightened to what each patch actually needs: `MixinModel` moved from `>=1.21.6` to `>=1.21.4`, `MixinBuilder` from `>=1.21.11` to `>=1.21.6`, `MixinPoseStack` from `<26.3` to `>=1.19 && <=26.2`, `MixinVertexFormatElement` / `MixinMultiple` / `MixinCamera` gained `>=1.19` floors, and `MixinBlockStateBase` + `accessor.InvokerBlockBehaviour` moved into the `<1.19` block at `>=1.18`. `MixinAutoStorageIndexBuffer` now sits in the `>=1.18` block, which also serves 1.19+ - the nested class appears in 1.18.2, so the gate is the class, not the era, and a second `>=1.19` listing would duplicate the entry on every modern variant.
