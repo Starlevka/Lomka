@@ -24,11 +24,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 //?}
 import com.mojang.blaze3d.vertex.VertexConsumer;
 //? if >=26.1 {
-/*import com.mojang.blaze3d.vertex.QuadInstance;
-import org.joml.Matrix3fc;
-*///?}
-//? if >=1.21.11 {
+import com.mojang.blaze3d.vertex.QuadInstance;
 import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import org.joml.Matrix3fc;
+//?}
+//? if >=1.21.11 {
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
@@ -39,12 +40,11 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.util.ARGB;
 //?}
 //? if >=1.21 && <26.1 {
-import org.joml.Matrix3fc;
 import org.joml.Matrix4f;
 //?}
 //? if >=1.21.6 && <1.21.11 {
-/*import org.joml.Matrix3x2f;
-*///?}
+import org.joml.Matrix3x2f;
+//?}
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -121,33 +121,33 @@ public interface MixinVertexConsumer {
     }
     //?}
     //? if >=1.21 && <1.21.11 {
-    /*@Overwrite
+    @Overwrite
     default VertexConsumer addVertex(Matrix4f matrix, float x, float y, float z) {
         return this.addVertex(
                 matrix.m00() * x + (matrix.m10() * y + (matrix.m20() * z + matrix.m30())),
                 matrix.m01() * x + (matrix.m11() * y + (matrix.m21() * z + matrix.m31())),
                 matrix.m02() * x + (matrix.m12() * y + (matrix.m22() * z + matrix.m32())));
     }
-    *///?}
+    //?}
 
     //? if >=1.21.6 && <1.21.9 {
-    /*@Overwrite
+    @Overwrite
     default VertexConsumer addVertexWith2DPose(Matrix3x2f matrix, float x, float y, float z) {
         return this.addVertex(
                 matrix.m00() * x + matrix.m10() * y + matrix.m20(),
                 matrix.m01() * x + matrix.m11() * y + matrix.m21(),
                 z);
     }
-    *///?}
+    //?}
     //? if >=1.21.9 && <1.21.11 {
-    /*@Overwrite
+    @Overwrite
     default VertexConsumer addVertexWith2DPose(Matrix3x2f matrix, float x, float y) {
         return this.addVertex(
                 matrix.m00() * x + matrix.m10() * y + matrix.m20(),
                 matrix.m01() * x + matrix.m11() * y + matrix.m21(),
                 0.0F);
     }
-    *///?}
+    //?}
     //? if >=1.21.11 {
     @Overwrite
     default VertexConsumer addVertexWith2DPose(Matrix3x2fc matrix, float x, float y) {
@@ -313,7 +313,7 @@ public interface MixinVertexConsumer {
     //?}
 
     //? if >=26.1 {
-    /*@Overwrite
+    @Overwrite
     default void putBakedQuad(PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad, QuadInstance instance) {
         Matrix4fc matrix = pose.pose();
         Matrix3fc normalMat = pose.normal();
@@ -374,5 +374,28 @@ public interface MixinVertexConsumer {
                     overlay, instance.getLightCoordsWithEmission(3, emission), nx, ny, nz);
         }
     }
-    *///?}
+
+    /**
+     * @author Starlev
+     * @reason Reproduces {@code Pose#transformNormal} in scalars - the 3x3 normal matrix
+     *         sum plus the {@code normalize()} that an untrusted pose demands - without
+     *         the Vector3f vanilla allocates on every call.
+     */
+    @Overwrite
+    default VertexConsumer setNormal(PoseStack.Pose pose, float x, float y, float z) {
+        Matrix3fc normal = pose.normal();
+        float nx = normal.m00() * x + (normal.m10() * y + normal.m20() * z);
+        float ny = normal.m01() * x + (normal.m11() * y + normal.m21() * z);
+        float nz = normal.m02() * x + (normal.m12() * y + normal.m22() * z);
+
+        if (!pose.trustedNormals) {
+            float inv = org.joml.Math.invsqrt(nx * nx + (ny * ny + nz * nz));
+            nx *= inv;
+            ny *= inv;
+            nz *= inv;
+        }
+
+        return this.setNormal(nx, ny, nz);
+    }
+    //?}
 }
