@@ -1,0 +1,179 @@
+/*
+ * This file is part of Lomka (https://github.com/Starlevka/Lomka)
+ * Copyright (C) 2026 Starlev (a.k.a. Starlevka) and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, version 3 of the License only.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package lomka.starl.mixins.collections.id_maps;
+
+import java.util.Arrays;
+import net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap;
+import net.minecraft.util.Mth;
+import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+/** Compacts reverse ID table sizing and replaces modulo table hashing with 32-bit unsigned Lemire multiply-shift. */
+@Mixin(CrudeIncrementalIntIdentityHashBiMap.class)
+public abstract class CrudeIncrementalIntIdentityHashBiMapM<K> {
+
+    @Shadow private K[] keys;
+    @Shadow private int[] values;
+    @Shadow private K[] byId;
+    @Shadow private int nextId;
+    @Shadow private int size;
+
+    // Keep byId sized to expected entries while keys/values use (expected / 0.8F).
+    @ModifyVariable(
+        method = "<init>(I)V",
+        at = @At(
+            value = "FIELD",
+            target = "Lnet/minecraft/util/CrudeIncrementalIntIdentityHashBiMap;values:[I",
+            opcode = Opcodes.PUTFIELD,
+            shift = At.Shift.AFTER
+        ),
+        argsOnly = true
+    )
+    private int lomka$compactByIdCapacity(int keyCap) {
+        return keyCap <= 0 ? 0 : (keyCap * 4 + 4) / 5;
+    }
+
+    /**
+     * @author Starlev
+     * @reason Uses 32-bit unsigned Lemire multiply-shift instead of signed masking and remainder.
+     */
+    @Overwrite
+    private int hash(K key) {
+        long mixed = Integer.toUnsignedLong(Mth.murmurHash3Mixer(System.identityHashCode(key)));
+        return (int) ((mixed * (long) this.keys.length) >>> 32);
+    }
+
+    /**
+     * @author Starlev
+     * @reason Hoists the key array reference and length locally across both linear-probing segments.
+     */
+    @Overwrite
+    private int indexOf(K key, int start) {
+        Object[] ks = this.keys;
+        int len = ks.length;
+        for (int i = start; i < len; i++) {
+            Object cur = ks[i];
+            if (cur == key) {
+                return i;
+            }
+            if (cur == null) {
+                return -1;
+            }
+        }
+        for (int i = 0; i < start; i++) {
+            Object cur = ks[i];
+            if (cur == key) {
+                return i;
+            }
+            if (cur == null) {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * @author Starlev
+     * @reason Hoists the key array reference and length locally when scanning for an empty probe slot.
+     */
+    @Overwrite
+    private int findEmpty(int start) {
+        Object[] ks = this.keys;
+        int len = ks.length;
+        for (int i = start; i < len; i++) {
+            if (ks[i] == null) {
+                return i;
+            }
+        }
+        for (int i = 0; i < start; i++) {
+            if (ks[i] == null) {
+                return i;
+            }
+        }
+        throw new RuntimeException("Overflowed :(");
+    }
+
+    /**
+     * @author Starlev
+     * @reason Rehashes keys and values directly without allocating a temporary BiMap instance, resizing the compact byId table.
+     */
+    @SuppressWarnings("unchecked")
+    @Overwrite
+    private void grow(int newCap) {
+        K[] oldKeys = this.keys;
+        int[] oldValues = this.values;
+        K[] newKeys = (K[]) new Object[newCap];
+        int[] newValues = new int[newCap];
+        this.keys = newKeys;
+        this.values = newValues;
+
+        int targetByIdLen = Math.max(this.byId.length, Math.max(1, (int) ((float) newCap * 0.8F) + 1));
+        int maxExistingId = -1;
+        for (int i = 0; i < oldKeys.length; i++) {
+            K key = oldKeys[i];
+            if (key != null) {
+                int id = oldValues[i];
+                if (id > maxExistingId) {
+                    maxExistingId = id;
+                }
+                int slot = this.findEmpty(this.hash(key));
+                newKeys[slot] = key;
+                newValues[slot] = id;
+            }
+        }
+
+        int neededByIdLen = Math.max(targetByIdLen, maxExistingId + 1);
+        if (this.byId.length < neededByIdLen) {
+            this.byId = Arrays.copyOf(this.byId, neededByIdLen);
+        }
+    }
+
+    /**
+     * @author Starlev
+     * @reason Expands compact byId arrays lazily when sparse or threshold-boundary IDs exceed initial compact bounds, while preserving vanilla capacity growth.
+     */
+    @Overwrite
+    public void addMapping(K key, int id) {
+        int maxSize = Math.max(id, this.size + 1);
+        if ((float) maxSize >= (float) this.keys.length * 0.8F) {
+            int newCap = Math.max(2, this.keys.length << 1);
+            while (newCap < id) {
+                newCap <<= 1;
+            }
+            this.grow(newCap);
+        }
+        if (id >= this.byId.length) {
+            int grownById = Math.max(id + 1, Math.min(this.keys.length, Math.max(4, this.byId.length + (this.byId.length >> 1))));
+            this.byId = Arrays.copyOf(this.byId, grownById);
+        }
+        int slot = this.findEmpty(this.hash(key));
+        this.keys[slot] = key;
+        this.values[slot] = id;
+        this.byId[id] = key;
+        this.size++;
+        if (id == this.nextId) {
+            this.nextId++;
+        }
+    }
+}
