@@ -23,6 +23,6 @@ THE SOFTWARE.
 ---
 
 Lomka adapts the lazy identifier string cache of C2ME (https://github.com/RelativityMC/C2ME-fabric)
-in the ResourceLocation / Identifier mixin. The adaptation keeps the upstream idea, the
+in the ResourceId / Identifier / ResourceLocation mixin. The adaptation keeps the upstream idea, the
 priority that lets the C2ME overwrite take precedence, and the vanilla parsing; the
 Lomka side adds the config toggle, the runtime switch and the language files.
