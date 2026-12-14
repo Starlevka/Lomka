@@ -18,28 +18,30 @@ The main thing Lomka does is reduce the number of redundant garbage (memory) all
 
 ## Optimizations
 **Frame time**
-- Fewer allocations in the render, tick and collision loops (vertex writes, pose stacks, entity block sweeps)
-- Cheaper math and color engine
+- Fewer allocations in render, tick, GUI state, and collision loops (vertex writes, pose stacks, entity block sweeps, gizmos)
+- Reused buffers and thread-local tint layers for block/biome coloring, lighter math, and batched GPU fences
+- Direct GPU UBO writes and cached OpenGL texture/VAO state where supported (`1.21.6+`)
 - Faster animated texture atlas updates (one tick pass, only changed frames uploaded)
 - Playing a sound skips the wait for the sound thread
 - Removing `Thread.yield()` from the client tick loop
 
 **Loading and memory**
 - Bulk NBT array reads for world, player and structure data on the server side (chunks, heightmaps and saves load in blocks instead of per-element stream calls)
-- Cheaper resource scanning and cached pack metadata reads
-- Block model quads bucketed by direction during baking
-- Generated mip levels are released after upload
+- Cheaper resource scanning, pack filter checks, and cached pack metadata reads
+- Block model quads bucketed by direction during baking (`QuadCollection`)
+- Generated mip levels released after upload (`1.20+`), plus less scratch memory when reading sprite metadata
 - Fewer native buffer reallocations (audio streaming and mesh building)
 - Creative and recipe search indexes built with packed sorting keys and kept at two bytes per entry
+- Compact entity collections (`Entity`, `AttributeMap`, `GoalSelector`, `Brain`)
 
 **World and network**
 - Cached voxel shape boxes
-- Faster block and section traversal, heightmapping for world generation, and in-place worldgen RNG reseeds (also, check the incompatibilities list first)
-- Leaner network buffers and packet compression (without affecting your connection)
+- Faster block and section traversal, heightmapping for world generation, and in-place worldgen RNG reseeds (check the incompatibilities list first)
+- Leaner network buffers, VarLong reads, and packet compression (without affecting your connection)
 
-**Models and textures**
-- Flat quadrant rotation tables, and less scratch memory while preparing texture edges
-- Quad centroids read straight from native vertex memory for transparent meshes
+**Models and meshes**
+- Flat part iteration for entity `Model` pose resets (`1.21.4+`)
+- Quad centroids read straight from native vertex memory for transparent meshes (`1.21.9+`)
 
 And some other small bugfixes in the game's code.
 
@@ -55,13 +57,13 @@ These are **not** whole-game frame rate benchmarks. Only hot paths are listed; w
 |---|---|---|
 | `alloc.audio.channel_pool` (`SoundEngine.play`) | **7.8x** (saturated) to **32.8x** (warm burst), main-thread audio stall removed | Sound playback no longer waits for the sound thread |
 | `render.lighting.block_tint` (`BlockTintCache.getColor`) | **3.2x–5.3x** on one chunk, **1.85x–2.66x** on four | Block tint colours (grass, leaves, water) while chunk meshes are built |
-| `render.gpu.opengl` — `GlTexture`, `GlCommandEncoder`, `VertexArray.Separate` (1.21.6+) | full sampler block **138.6 ns -> 1.58 ns** with the per-pass sampler cache (two redundant `glTexParameteri` mip-level calls alone cost 67.2 ns); redundant VAO rebind **117.7 ns -> 1.7 ns** | Every render pass and every draw that rebinds a texture, sampler or vertex array |
+| `render.gpu.opengl`: `GlTexture`, `GlCommandEncoder`, `VertexArray.Separate` (`1.21.6+`) | full sampler block **138.6 ns -> 1.58 ns** with the per-pass sampler cache (two redundant `glTexParameteri` mip-level calls alone cost 67.2 ns); redundant VAO rebind **117.7 ns -> 1.7 ns** | Every render pass and every draw that rebinds a texture, sampler or vertex array |
 
 **Common**
 
 | Config key | Measured | What you notice it in |
 |---|---|---|
-| `math.fast_world` (`BlockPos.betweenClosed`, `SectionPos.betweenClosedStream`) | block loop 16³: 56.9 µs -> 35.3 µs, **1.6x–1.7x**; section stream: **3.2x–3.9x** | Volume edits, lighting after block updates, explosion sweeps, structure and feature placement |
+| `math.fast_world` (`BlockPos.betweenClosed`, `SectionPos.betweenClosedStream`) | block loop 16³: **57.0–59.4 µs -> 6.1–6.2 µs (9.2x–9.7x)** with direct iterator; section stream: **3.2x–3.9x** | Volume edits, lighting after block updates, explosion sweeps, structure and feature placement |
 | `math.fast_util` (`Mth.log2`, `Mth.ceillog2`) | `log2`: **4.3x**; `ceillog2`: **2.8x** (2.35 ns -> 0.85 ns) | Palette, buffer and chunk bit lengths during loading and world generation |
 | `world.heightmap.priming` + `chunk.palette.uniform_cache` (`Heightmap.primeHeightmaps`) | **-72.5%/-69.4%** (72.0 µs -> 19.8 µs) on a uniform chunk, **-65.2%/-61.6%** on mixed terrain; 24.6 KB -> 96.5 B/op | Every chunk generated, loaded or block-updated, on client and server |
 
@@ -92,9 +94,9 @@ Modern variants:
 | 26.1-26.1.2 | Fabric, NeoForge |
 | 26.2 | Fabric, NeoForge |
 | 26.3 | Fabric, NeoForge |
+| 26.4 | Fabric, NeoForge |
 
-Legacy builds cover **1.7.10**, **1.8.9** and **1.12.2**, on **Forge** and on **Ornithe**. These are a separate port with a much smaller patch set and their own patch list. The Forge variants need a mixin runtime installed alongside Lomka (**MixinBooter 11.17** on 1.8.9 and 1.12.2, **UniMixins** on 1.7.10); the Ornithe variants need nothing, because the Ornithe loader ships the mixin runtime itself. See
-[Mixin Configuration (legacy)](https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration-Legacy).
+Legacy builds cover **1.7.10**, **1.8.9** and **1.12.2**, on **Forge** and **Ornithe**. Different codebase, smaller patch set. Forge builds need a mixin runtime alongside Lomka (**UniMixins 1.7.10-0.3.1+** on 1.7.10, **MixinBooter 11.17+** on 1.8.9 and 1.12.2). Ornithe ships its own mixin runtime, so nothing extra is needed there. See [Mixin Configuration (legacy)](https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration-Legacy).
 
 ### ❗ Everything outside 1.21.11 is a port of the same or other ideas with a smaller improvement.
 
@@ -126,7 +128,7 @@ Lomka ships an in-game editor: open **Mods → Lomka → Configure** through Mod
 
 The full list of mixins with descriptions lives in the wiki:
 
-[Mixin Configuration](https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration) for 1.16.5-26.3.
+[Mixin Configuration](https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration) for 1.16.5-26.4.
 
 [Mixin Configuration (legacy)](https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration-Legacy) for 1.7.10-1.12.2.
 
@@ -152,6 +154,5 @@ Also, optimizations adapted from other mods, with thanks to their authors:
 - `VecDeltaCodec` zero-delta path - Collections Of Optimizations by Misanthropy (LGPL-3.0).
 - `Vec3i` PhiMix hashing - EfficientHashing by ZZZank (LGPL-3.0-only).
 - `SectionPos` block iteration - DataStructium by ZZZank (MIT), based on ModernFix by embeddedt (LGPL-3.0).
-- `RenderTypes` texture caches and client language order cache - ZakoOpt by Zako (LGPL-3.0).
 - Matrix and frustum arithmetic - JOML (MIT).
 - `RenderTarget` Hardware-blit presentation path - Tritium (MIT).
