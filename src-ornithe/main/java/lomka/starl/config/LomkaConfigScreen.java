@@ -47,19 +47,8 @@ public final class LomkaConfigScreen extends Screen {
         error = e.toString();
         java.util.logging.Logger.getLogger("Lomka/Config").log(java.util.logging.Level.SEVERE, message, e);
     }
-    /* Area ids come from LomkaMixinConfig.AREAS; the headings are the only prose on this screen
-       now that the trees ship no language files, so they live here as plain literals. */
-    private static String areaLabel(String id) {
-        if (id.equals("render")) return "Rendering";
-        if (id.equals("world")) return "World and chunks";
-        if (id.equals("network")) return "Network";
-        if (id.equals("data")) return "Data and NBT";
-        if (id.equals("resources")) return "Resource packs";
-        if (id.equals("math")) return "Math";
-        return "Other";
-    }
     private static String tr(String key) {
-        if (key.equals("title")) return "Lomka mixin configuration";
+        if (key.equals("title")) return "Lomka optimizations";
         if (key.equals("defaults")) return "Defaults";
         if (key.equals("done")) return "Done";
         if (key.equals("discard")) return "Save failed - discard changes";
@@ -78,9 +67,6 @@ public final class LomkaConfigScreen extends Screen {
     private int switchX() { return left() + 6; }
     private int labelFrom() { return switchX() + SWITCH_W + SWITCH_GAP; }
     private int labelRoom() { return Math.max(0, barX() - 8 - labelFrom()); }
-    /* Area headings share the patch names' gutter instead of floating over the toggle column. */
-    private int headerX() { return labelFrom(); }
-    private int headerColor() { return 0xc8c8c8; }
     private int barX() { return left() + panelWidth() - 6; }
     private int trackHeight() { return switches.length * 24; }
     
@@ -101,10 +87,10 @@ public final class LomkaConfigScreen extends Screen {
     }
     private void refresh() {
         for (int i = 0; i < switches.length; i++) {
-            LomkaConfigList.Row row = list.row(i);
-            switches[i].visible = row != null && row.key != null;
+            String key = list.row(i);
+            switches[i].visible = key != null;
             if (switches[i].visible) {
-                boolean enabled = config.enabled(row.key);
+                boolean enabled = config.enabled(key);
                 switches[i].message = (enabled ? "\u00a7a" : "\u00a7c") + tr(enabled ? "on" : "off");
             }
         }
@@ -122,8 +108,8 @@ public final class LomkaConfigScreen extends Screen {
             if (config != null) config.reset();
         } else if (button.id == 2) { close(); return; }
         else if (button.id >= 100) {
-            LomkaConfigList.Row row = list.row(button.id - 100);
-            if (row != null && row.key != null) config.toggle(row.key);
+            String key = list.row(button.id - 100);
+            if (key != null) config.toggle(key);
         }
         refresh();
     }
@@ -168,11 +154,10 @@ public final class LomkaConfigScreen extends Screen {
         fill(0, 28, width, 29, 0xff606060);
         fill(0, height - 60, width, height - 59, 0xff606060);
         for (int i = 0; i < switches.length; i++) {
-            LomkaConfigList.Row row = list.row(i);
-            if (row == null) break;
+            String key = list.row(i);
+            if (key == null) break;
             int rowY = TOP + i * 24 + 6;
-            if (row.key == null) drawString(renderer, areaLabel(row.category), headerX(), rowY, headerColor());
-            else drawString(renderer, renderer.trim(config.label(row.key), labelRoom()), headerX(), rowY, 0xffffff);
+            drawString(renderer, renderer.trim(config.label(key), labelRoom()), labelFrom(), rowY, 0xffffff);
         }
         if (list.maxFirst() > 0) {
             int thumbY = TOP + list.thumbOffset(trackHeight());
@@ -183,9 +168,9 @@ public final class LomkaConfigScreen extends Screen {
                 tr(error != null ? "error" : "restart"), width / 2, height - 49, 0xffff80);
         if (x >= switchX() && x < switchX() + SWITCH_W) {
             for (int i = 0; i < switches.length; i++) {
-                LomkaConfigList.Row row = list.row(i);
-                if (row != null && row.key != null && y >= TOP + i * 24 && y < TOP + i * 24 + 20) {
-                    renderTooltip(renderer.split(LomkaMixinConfig.help(row.key),
+                String key = list.row(i);
+                if (key != null && y >= TOP + i * 24 && y < TOP + i * 24 + 20) {
+                    renderTooltip(renderer.split(LomkaMixinConfig.help(key),
                             Math.min(280, width - 24)), x, y);
                 }
             }

@@ -25,22 +25,13 @@ import java.util.List;
 /** Loader-neutral rows and bounded scrolling for the mixin option list. */
 public final class LomkaConfigList {
     
-    public static final class Row {
-        public final String key;
-        public final String category;
-        private Row(String key, String category) { this.key = key; this.category = category; }
-    }
-    private final List<Row> rows = new ArrayList<Row>();
+    private final List<String> rows = new ArrayList<String>();
     private int first, visible = 1;
+
     public LomkaConfigList(LomkaMixinConfig config) {
         if (config == null) return;
-        for (String category : LomkaMixinConfig.CATEGORIES) {
-            if (category.equals("all")) continue;
-            List<String> entries = config.entries("", category);
-            if (entries.isEmpty()) continue;
-            rows.add(new Row(null, category));
-            for (String key : entries) rows.add(new Row(key, null));
-        }
+        // Keep the packaged mixin order, independent of translated labels.
+        rows.addAll(config.entries(""));
     }
     public void resize(int count) { visible = Math.max(1, count); scroll(0); }
     public void scroll(int delta) { first = (int) Math.max(0L, Math.min((long) first + delta, maxFirst())); }
@@ -50,7 +41,7 @@ public final class LomkaConfigList {
     public int first() { return first; }
     public int size() { return rows.size(); }
     public int maxFirst() { return Math.max(0, rows.size() - visible); }
-    public Row row(int slot) {
+    public String row(int slot) {
         int at = first + slot;
         return at >= 0 && at < rows.size() ? rows.get(at) : null;
     }

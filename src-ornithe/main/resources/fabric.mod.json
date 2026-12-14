@@ -13,7 +13,10 @@
   },
   "license": "LGPL-3.0-only",
   "custom": {
-    "lomka:credits": "Includes adaptations from Collections Of Optimizations (LGPL-3.0-only) by Misanthropy, EfficientHashing (LGPL-3.0-only) by ZZZank, C2ME (MIT) by ishland and ZakoOpt (LGPL-3.0) by Zako; the hardware-blit path references Tritium (MIT). License texts and per-project notices ship in META-INF/licenses."
+    "modmenu": {
+      "update_checker": true
+    },
+    "lomka:credits": "Includes adaptations from Collections Of Optimizations (LGPL-3.0-only) by Misanthropy, EfficientHashing (LGPL-3.0-only) by ZZZank and C2ME (MIT) by ishland; the hardware-blit path references Tritium (MIT). License texts and per-project notices ship in META-INF/licenses."
   },
   "icon": "assets/lomka/icon.png",
   "environment": "*",
