@@ -1,202 +1,154 @@
 {
   "required": true,
   "minVersion": "0.8",
-  /*? if >=1.17 { */
   "plugin": "lomka.starl.config.LomkaMixinPlugin",
-  /*?} */
-  /*? if <1.21 { */
   "refmap": "lomka.refmap.json",
-  /*?} */
   "package": "lomka.starl.mixins",
   "compatibilityLevel": "${java}",
   "client": [
-    /*? if >=1.16.5 { */
-    "com.mojang.blaze3d.audio.MixinChannel"
-    ,"com.mojang.blaze3d.platform.MixinKey"
-    ,"net.minecraft.client.sounds.MixinSoundEngine"
-    /*?} */
-    /*? if >=1.18 { */
-     ,"com.mojang.blaze3d.systems.MixinAutoStorageIndexBuffer"
-    /*?} */
-    /*? if >=1.20 { */
-     ,"net.minecraft.client.renderer.entity.MixinDisplayRenderer"
-    /*?} */
-    /*? if >=1.21.4 { */
-     ,"net.minecraft.client.model.geom.MixinModelPart"
-     ,"net.minecraft.client.model.MixinModel"
-    /*?} */
-    /*? if >=1.21 && <26.1 { */
-     ,"com.mojang.blaze3d.vertex.MixinPose"
-    /*?} */
-    /*? if >=1.21 { */
-     ,"com.mojang.blaze3d.audio.MixinListener"
-     ,"com.mojang.blaze3d.vertex.MixinBufferBuilder"
-     ,"com.mojang.blaze3d.vertex.MixinByteBufferBuilder"
-     ,"com.mojang.blaze3d.vertex.MixinVertexConsumer"
-     ,"net.minecraft.client.sounds.MixinJOrbisAudioStream"
-     ,"net.minecraft.client.sounds.MixinChunkedSampleByteBuf"
-    /*?} */
-    /*? if >=1.21.6 { */
-     ,"com.mojang.blaze3d.buffers.MixinStd140SizeCalculator"
-     ,"com.mojang.blaze3d.buffers.MixinStd140Builder"
-     ,"com.mojang.blaze3d.platform.MixinLighting"
-     ,"net.minecraft.client.animation.MixinEntry"
-     ,"net.minecraft.client.animation.MixinKeyframeAnimation"
-     ,"net.minecraft.client.renderer.texture.MixinTextureAtlas"
-     ,"net.minecraft.client.resources.model.MixinBuilder"
-    /*?} */
-    /*? if >=1.21.6 && <1.21.11 { */
-     ,"accessor.AbstractTextureAccessor"
-    /*?} */
-    /*? if >=1.19 && <=26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinPoseStack"
-    /*?} */
-    /*? if >=1.21.6 && <26.3 { */
-     ,"com.mojang.blaze3d.opengl.MixinGlProgram"
-     ,"net.minecraft.client.renderer.MixinDynamicUniformStorage"
-    /*?} */
-    /*? if >=26.3 { */
-     ,"net.minecraft.client.renderer.MixinDynamicGpuDataStorageMapped"
-     ,"com.mojang.renderpearl.backend.opengl.MixinFrameBufferCache"
-     ,"com.mojang.renderpearl.backend.opengl.MixinFrameBufferCacheKey"
-    /*?} */
-    /*? if >=1.21.6 && <26.2 { */
-     ,"com.mojang.blaze3d.buffers.MixinGpuBuffer"
-    /*?} */
-    /*? if >=26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinUberGpuBuffer"
-    /*?} */
-    /*? if >=1.20 { */
-     ,"com.mojang.math.MixinTransformation"
-     ,"net.minecraft.client.renderer.texture.MixinSpriteContents"
-     ,"net.minecraft.client.renderer.texture.MixinTextureAtlasMip"
-    /*?} */
-    /*? if >=1.21.9 && <26.1 { */
-     ,"net.minecraft.client.renderer.MixinGameRenderer"
-    /*?} */
-    /*? if >=1.21.9 { */
-     ,"net.minecraft.client.gui.MixinFont"
-     ,"net.minecraft.client.gui.MixinGlyphSource"
-     ,"net.minecraft.client.gui.font.MixinFontSet"
-     ,"net.minecraft.client.gui.font.MixinSource"
-    /*?} */
-    /*? if >=1.21.11 && <26.3 { */
-     ,"net.minecraft.client.renderer.MixinItemInHandRenderer"
-    /*?} */
-    /*? if <26.1 { */
-     ,"net.minecraft.client.resources.model.MixinMaterial"
-     ,"net.minecraft.client.MixinMinecraft"
-     /*? if >=1.19 { */
-     ,"net.minecraft.client.MixinCamera"
-    /*?} */
-    /*?} */
-    /*? if >=26.1 { */
-     ,"net.minecraft.client.renderer.MixinLightmap"
-     ,"net.minecraft.client.renderer.MixinLightmapRenderStateExtractor"
-     ,"net.minecraft.client.renderer.block.MixinBlockModelLighter"
-    /*?} */
-    /*? if >=1.19 && <26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinMultiple"
-    /*?} */
-    /*? if >=1.21 && <26.2 { */
-     ,"com.mojang.blaze3d.vertex.MixinVertexFormat"
-    /*?} */
-    /*? if <1.21.4 { */
-     ,"com.mojang.blaze3d.pipeline.MixinRenderTarget"
-    /*?} */
-    /*? if >=1.19 && <1.21 { */
-     ,"com.mojang.blaze3d.vertex.MixinVertexFormatElement"
-    /*?} */
-    /*? if (>=1.20.1 && <1.21.4) || (>=1.21.6 && <26.1) { */
-     ,"net.minecraft.client.renderer.MixinLightTexture"
-    /*?} */
+    "alloc.audio.buffers.ChannelM",
+    "alloc.audio.buffers.ListenerM",
+    /*? if >=1.21.6 && <26.2 { */ "render.gpu.buffers.GpuBufferM", /*?} */
+    /*? if <1.21.4 { */ "thirdparty.tritium.RenderTargetM", /*?} */
+    /*? if >=1.21.6 { */ "render.lighting.ubo.LightingM", /*?} */
+    /*? if >=1.21.11 { */ "render.textures.mip.TextureUtilM", /*?} */
+    /*? if >=1.21 { */ "render.immediate.buffers.BufferBuilderM", /*?} */
+    /*? if >=1.21 { */ "render.immediate.buffers.ByteBufferBuilderM", /*?} */
+    /*? if >=1.21.9 { */ "render.immediate.sort.MeshDataM", /*?} */
+    /*? if >=1.19 && <26.2 { */ "render.immediate.vertex.VertexMultiConsumerM", /*?} */
+    /*? if >=1.21 { */ "math.pose_matrix.PoseStack_PoseM", /*?} */
+    /*? if >=1.21 { */ "math.pose_matrix.PoseStack_PoseNormalM", /*?} */
+    /*? if >=1.19 && <26.3 { */ "math.pose_matrix.PoseStackM", /*?} */
+    /*? if <1.21.6 { */ "alloc.pose_stack.storage.PoseStackM", /*?} */
+    /*? if >=1.20 { */ "alloc.pose_stack.decal_inverse.SheetedDecalTextureGeneratorM", /*?} */
+    /*? if >=26.1 { */ "render.gpu.buffers.UberGpuBufferM", /*?} */
+    /*? if >=1.21 { */ "render.immediate.vertex.VertexConsumerM", /*?} */
+    /*? if >=1.21 && <26.2 { */ "hashcode.vertex_format.VertexFormatM", /*?} */
+    /*? if >=1.19 && <1.21 { */ "render.immediate.vertex.VertexFormatElementM", /*?} */
+    /*? if >=1.20 { */ "math.transforms.TransformationM", /*?} */
+    /*? if >=1.20 { */ "hashcode.transformation.TransformationM", /*?} */
+    /*? if >=26.2 { */ "render.gpu.opengl.FrameBufferCache_CacheKeyM", /*?} */
+    /*? if >=26.2 { */ "render.gpu.opengl.FrameBufferCacheM", /*?} */
+    /*? if >=1.21.6 { */ "render.gpu.opengl.GlCommandEncoderM", /*?} */
+    /*? if >=1.21.6 { */ "render.gpu.opengl.GlTextureM", /*?} */
+    /*? if >=1.21.6 && <26.2 { */ "render.gpu.fences.MappableRingBufferM", /*?} */
+    /*? if >=1.21.6 && <26.2 { */ "render.gpu.fences.RenderSystemM", /*?} */
+    /*? if >=26.3 { */ "render.gpu.opengl.VertexArrayM", /*?} */
+    /*? if >=26.2 { */ "render.gpu.vulkan.DestructionQueueM", /*?} */
+    /*? if >=26.2 && <26.4 { */ "render.gpu.vulkan.VulkanCommandEncoderM", /*?} */
+    /*? if >=26.2 && <26.4 { */ "render.gpu.vulkan.VulkanRenderPassM", /*?} */
+    /*? if >=1.21.6 { */ "render.animation.keyframe.KeyframeAnimationM", /*?} */
+    /*? if >=1.18 { */ "render.lighting.block_tint.BlockTintCacheM", /*?} */
+    /*? if >=26.1 { */ "render.lighting.block_model.BlockModelLighterM", /*?} */
+    /*? if >=26.1 { */ "render.lighting.block_model.BlockModelLighter_CacheM", /*?} */
+    /*? if >=1.21.6 && <26.1 { */ "bugfix.block_face_cull.ModelBlockRendererM", /*?} */
+    "render.culling.graph.VisGraphM",
+    /*? if >=1.21 { */ "render.culling.frustum.FrustumM", /*?} */
+    /*? if >=1.20 { */ "alloc.render.display_entity.DisplayRendererM", /*?} */
+    /*? if >=1.20 { */ "render.textures.mip.SpriteContentsM", /*?} */
+    /*? if >=1.21.9 { */ "render.textures.metadata.SpriteContentsM", /*?} */
+    /*? if >=1.21.6 && <26.4 { */ "render.textures.atlas.AbstractTextureA", /*?} */
+    /*? if >=1.21.6 && <26.4 { */ "render.textures.atlas.TextureAtlasM", /*?} */
+    /*? if >=1.20 { */ "render.textures.mip.TextureAtlasM", /*?} */
+    /*? if >=26.3 { */ "render.gpu.dynamic_uniforms.DynamicGpuDataM", /*?} */
+    /*? if >=26.3 { */ "render.gpu.dynamic_uniforms.DynamicGpuDataStorageMappedM", /*?} */
+    /*? if >=1.21.6 && <26.3 { */ "render.gpu.dynamic_uniforms.DynamicUniformsM", /*?} */
+    /*? if >=1.21.6 && <26.3 { */ "render.gpu.dynamic_uniforms.DynamicUniformStorageM", /*?} */
+    /*? if >=1.21.6 { */ "render.gpu.dynamic_uniforms.GlBufferM", /*?} */
+    /*? if >=26.2 { */ "render.gpu.dynamic_uniforms.VulkanGpuBufferM", /*?} */
+    /*? if >=1.21.6 { */ "alloc.render.gui_state.GuiRenderStateM", /*?} */
+    /*? if >=1.21.6 { */ "alloc.render.gui_state.GuiRenderState_NodeM", /*?} */
+    /*? if >=1.21.6 { */ "alloc.render.gui_state.GuiRendererM", /*?} */
+    /*? if >=1.21.6 { */ "alloc.render.gui_state.TextureSetupM", /*?} */
+    /*? if >=1.20 { */ "alloc.render.item_transform.ItemTransformM", /*?} */
+    /*? if >=1.21 && <26.2 { */ "collections.render_buffers.MultiBufferSource_BufferSourceM", /*?} */
+    /*? if >=1.18.2 { */ "collections.renderer_maps.EntityRenderDispatcherM", /*?} */
+    /*? if >=1.21.4 { */ "collections.renderer_maps.ModelManagerM", /*?} */
+    /*? if >=1.21.9 && <26.1 { */ "alloc.render.player_camera.GameRendererM", /*?} */
+    /*? if >=1.21.11 && <26.3 { */ "alloc.render.player_camera.ItemInHandRendererM", /*?} */
+    /*? if ((>=1.20 && <1.21.4) || (>=1.21.6 && <26.1)) { */ "render.lighting.lightmap.LightTextureM", /*?} */
+    /*? if >=26.1 { */ "render.lighting.lightmap.LightmapM", /*?} */
+    /*? if >=26.1 && <26.3 { */ "render.lighting.lightmap.LightmapRenderStateExtractorM", /*?} */
+    /*? if >=1.21.9 { */ "alloc.render.submit_pools.SubmitNodeCollectionM", /*?} */
+    /*? if >=1.21.9 && <26.2 { */ "alloc.render.submit_pools.CustomFeatureRendererM", /*?} */
+    /*? if >=26.2 { */ "alloc.render.submit_pools.FeatureRenderDispatcherM", /*?} */
+    /*? if >=1.21.9 && <26.2 { */ "alloc.render.submit_pools.NameTagFeatureRendererM", /*?} */
+    /*? if >=1.21.6 { */ "render.model.baking.QuadCollectionM", /*?} */
+    "render.model.entity.ModelM",
+    /*? if <26.1 { */ "hashcode.material.MaterialM", /*?} */
+    "alloc.search_tree.SuffixArrayM",
+    "alloc.audio.channel_pool.SoundEngineM",
+    /*? if >=1.19 && <26.4 { */ "alloc.render.player_camera.fluid.CameraM", /*?} */
+    /*? if <26.1 { */ "client_tick.game_loop.MinecraftM", /*?} */
   ],
   "mixins": [
-    /*? if <1.19 { */
-    "net.minecraft.util.MixinMth"
-    ,"net.minecraft.util.MixinARGB"
-    ,"net.minecraft.util.MixinUtil"
-    /*? if >=1.18 { */
-     ,"net.minecraft.world.level.block.state.MixinBlockStateBase"
-     ,"accessor.InvokerBlockBehaviour"
-    /*?} */
-     ,"net.minecraft.core.MixinBlockPos"
-     ,"net.minecraft.core.MixinCursor3D"
-     ,"net.minecraft.core.MixinVec3i"
-    /*? if >=1.18 { */
-     ,"net.minecraft.core.MixinDirection"
-    /*?} */
-     ,"net.minecraft.core.MixinSectionPos"
-     ,"net.minecraft.nbt.MixinIntArrayTag"
-     ,"net.minecraft.nbt.MixinLongArrayTag"
-     ,"net.minecraft.network.MixinCompressionEncoder"
-     ,"net.minecraft.world.level.block.state.MixinBlockStateBaseCache"
-    /*? if >=1.18 { */
-     ,"net.minecraft.world.level.chunk.MixinPalettedContainer"
-    /*?} */
-     ,"net.minecraft.world.level.levelgen.MixinHeightmap"
-     ,"net.minecraft.world.level.lighting.MixinLayerLightSectionStorage"
-     ,"net.minecraft.world.phys.shapes.MixinBitSetDiscreteVoxelShape"
-     ,"net.minecraft.world.phys.shapes.MixinDiscreteVoxelShape"
-     ,"net.minecraft.world.phys.shapes.MixinVoxelShape"
-     ,"net.minecraft.world.phys.MixinAABB"
-     ,"net.minecraft.world.level.chunk.status.MixinChunkStatus"
-    /*?} */
-    /*? if >=1.19 { */
-     "net.minecraft.util.MixinMth"
-     ,"net.minecraft.util.MixinARGB"
-     ,"net.minecraft.util.MixinUtil"
-     ,"net.minecraft.core.MixinBlockPos"
-     ,"net.minecraft.core.MixinCursor3D"
-     ,"net.minecraft.core.MixinDirect"
-     ,"net.minecraft.core.MixinDirection"
-     ,"net.minecraft.core.MixinSectionPos"
-     ,"net.minecraft.core.MixinVec3i"
-     ,"net.minecraft.nbt.MixinIntArrayTag"
-     ,"net.minecraft.nbt.MixinLongArrayTag"
-     ,"net.minecraft.network.protocol.game.MixinVecDeltaCodec"
-     ,"net.minecraft.network.MixinFriendlyByteBuf"
-     ,"net.minecraft.network.MixinCompressionEncoder"
-     ,"net.minecraft.server.packs.resources.MixinMultiPackResourceManager"
-     ,"net.minecraft.world.level.block.state.MixinBlockStateBaseCache"
-     ,"net.minecraft.world.level.chunk.MixinPalettedContainer"
-     ,"net.minecraft.world.level.levelgen.MixinLegacyRandomSource"
-     ,"net.minecraft.world.level.levelgen.MixinXoroshiroRandomSource"
-     ,"net.minecraft.world.level.levelgen.MixinHeightmap"
-     ,"net.minecraft.world.level.lighting.MixinLayerLightSectionStorage"
-     ,"net.minecraft.world.phys.shapes.MixinBitSetDiscreteVoxelShape"
-     ,"net.minecraft.world.phys.shapes.MixinDiscreteVoxelShape"
-     ,"net.minecraft.world.phys.shapes.MixinVoxelShape"
-     ,"net.minecraft.world.phys.MixinAABB"
-     ,"net.minecraft.world.level.chunk.status.MixinChunkStatus"
-    /*?} */
-     /*? if >=1.20 { */
-      ,"accessor.InvokerBlockBehaviour"
-      ,"net.minecraft.server.packs.resources.MixinFallbackResourceManager"
-      ,"net.minecraft.util.MixinByIdMap"
-      ,"net.minecraft.world.level.block.state.MixinBlockStateBase"
-     /*?} */
-     /*? if >=1.20 && <26.3 { */
-      ,"net.minecraft.server.packs.MixinVanillaPackResources"
-     /*?} */
-     /*? if >=1.21 { */
-      ,"net.minecraft.network.MixinCompressionDecoder"
-      ,"net.minecraft.util.MixinArrayListDeque"
-     /*?} */
-     /*? if >=1.21.4 { */
-      ,"net.minecraft.world.phys.MixinVec3"
-      ,"net.minecraft.util.thread.MixinBlockableEventLoop"
-     /*?} */
-     /*? if >=1.21.9 { */
-      ,"net.minecraft.world.level.MixinBlockGetter"
-     /*?} */
-     /*? if >=1.21.11 { */
-      ,"net.minecraft.util.random.MixinCompact"
-     /*?} */
-     /*? if >=26.1 { */
-      ,"net.minecraft.util.MixinLightCoordsUtil"
-     /*?} */
-   ],
+    "math.fast_world.BlockPosM",
+    "math.fast_world.Cursor3DM",
+    /*? if >=1.18.2 { */ "collections.holder_set.HolderSetM", /*?} */
+    /*? if >=1.18 { */ "math.fast_geom.DirectionM", /*?} */
+    /*? if >=1.19 { */ "math.random.DirectionM", /*?} */
+    "math.fast_world.SectionPosM",
+    "thirdparty.datastructium.SectionPosM",
+    "math.fast_geom.Vec3iM",
+    "thirdparty.efficienthashing.Vec3iM",
+    "resources.language.LanguageM",
+    "alloc.nbt.bulk_read.IntArrayTagM",
+    "alloc.nbt.bulk_read.LongArrayTagM",
+    /*? if >=1.18 { */ "alloc.nbt.snbt_writer.StringTagVisitorM", /*?} */
+    /*? if >=1.21.11 { */ "alloc.gizmos.SimpleGizmoCollectorM", /*?} */
+    /*? if >=1.19 { */ "thirdparty.coo.VecDeltaCodecM", /*?} */
+    /*? if >=1.21 { */ "network.compression.CompressionDecoderM", /*?} */
+    "network.compression.CompressionEncoderM",
+    /*? if >=1.21 { */ "network.connection.ConnectionM", /*?} */
+    /*? if >=1.19 { */ "network.byte_buf.FriendlyByteBufM", /*?} */
+    /*? if >=1.21.9 { */ "network.entity_movement.LpVec3M", /*?} */
+    /*? if >=1.21 { */ "network.byte_buf.VarLongM", /*?} */
+    "thirdparty.c2me.ResourceIDM",
+    /*? if >=1.20 { */ "resources.packs.FallbackResourceManagerM", /*?} */
+    /*? if >=1.19 { */ "resources.packs.MultiPackResourceManagerM", /*?} */
+    /*? if >=1.20 { */ "resources.packs.filter.ResourceFilterSectionM", /*?} */
+    /*? if >=1.20 { */ "resources.packs.FilePackResourcesM", /*?} */
+    /*? if >=1.21.4 { */ "network.tags.TagNetworkSerializationM", /*?} */
+    /*? if >=1.21.11 { */ "math.random.WeightedListM", /*?} */
+    /*? if >=1.21 { */ "math.fast_util.ARGBM", /*?} */
+    /*? if >=1.21 { */ "collections.component_maps.DataComponentMap_BuilderM", /*?} */
+    /*? if >=1.21 { */ "collections.component_maps.DataComponentPatchM", /*?} */
+    /*? if >=1.21 { */ "collections.component_maps.PatchedDataComponentMapM", /*?} */
+    "collections.brain.BrainM",
+    "world.entity.EntityM",
+    /*? if >=1.18.2 { */ "world.entity.ai.GoalSelectorM", /*?} */
+    /*? if >=1.21 { */ "world.entity.ai.AttributeMapM", /*?} */
+    /*? if >=1.21 { */ "world.entity.LivingEntityM", /*?} */
+    /*? if >=1.21 { */ "bugfix.deque_remove.ArrayListDequeM", /*?} */
+    /*? if >=1.20 { */ "collections.id_maps.ByIdMapM", /*?} */
+    "collections.id_maps.CrudeIncrementalIntIdentityHashBiMapM",
+    /*? if >=26.1 { */ "math.fast_util.LightCoordsUtilM", /*?} */
+    "math.fast_util.MthM",
+    /*? if >=1.19 { */ "resources.packs.filter.ResourceIDPatternM", /*?} */
+    "util.misc.UtilM",
+    /*? if >=1.21.11 { */ "world.environment.attributes.GaussianSamplerM", /*?} */
+    /*? if >=1.21.11 { */ "world.environment.attributes.SpatialAttributeInterpolatorM", /*?} */
+    /*? if >=1.18 && <1.19 { */ "shapes.collision_cache.BlockBehaviourA", /*?} */
+    /*? if >=1.20 { */ "shapes.collision_cache.BlockBehaviourA", /*?} */
+    /*? if >=1.18 && <1.19 { */ "shapes.collision_cache.BlockBehaviourM", /*?} */
+    /*? if >=1.20 { */ "shapes.collision_cache.BlockBehaviourM", /*?} */
+    "math.section_iteration.ChunkPosM",
+    "world.chunk_status.ChunkStatusM",
+    /*? if >=1.20 { */ "chunk.lighting.data_layer.DataLayerM", /*?} */
+    /*? if >=1.18 { */ "chunk.palette.uniform_cache.PalettedContainerM", /*?} */
+    "world.heightmap.priming.HeightmapM",
+    /*? if >=1.19 { */ "math.random.XoroshiroRandomSourceM", /*?} */
+    /*? if >=1.21 { */ "ai.pathing.walk_node.WalkNodeEvaluatorM", /*?} */
+    /*? if >=1.18.2 { */ "world.collisions.block_scan.BlockCollisionsM", /*?} */
+    /*? if >=1.21.9 { */ "world.collisions.block_sweep.BlockGetterM", /*?} */
+    /*? if >=1.21 { */ "world.collisions.block_scan.CollisionGetterM", /*?} */
+    "shapes.voxel_boxes.BitSetDiscreteVoxelShapeM",
+    "shapes.voxel_boxes.DiscreteVoxelShapeM",
+    "shapes.voxel_boxes.VoxelShapeM",
+    "math.fast_geom.AABBM",
+    "hashcode.style.StyleM",
+    /*? if >=1.19.4 { */ "hashcode.style.TranslatableContentsM", /*?} */
+  ],
   "injectors": {
     "defaultRequire": 1
   },

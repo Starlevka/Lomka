@@ -1,0 +1,26 @@
+Collections Of Optimizations
+Copyright (C) 2022 Misanthropy
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Lesser General Public License as published by the Free
+Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>.
+
+---
+
+Lomka adapts the zero-delta fast path of Collections Of Optimizations in the
+VecDeltaCodec mixin: an unchanged tracker delta answers the zero vector
+instead of subtracting and allocating a new one. The adaptation keeps the
+upstream idea, runs at a priority that lets the upstream overwrite take
+precedence when both mods are installed, and adds the config toggle, the
+runtime switch and the language files.
+
+The GNU Lesser General Public License version 3 and the GNU General Public
+License version 3 it is distributed under accompany this notice in
+META-INF/licenses/LGPL-3.0.txt and META-INF/licenses/GPL-3.0.txt.

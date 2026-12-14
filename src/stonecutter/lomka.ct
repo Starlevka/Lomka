@@ -4,13 +4,6 @@ accessWidener v2 official
 accessWidener v2 named
 #?}
 
-# Everything below widens 1.17+ classes and members, so the 1.16.5 variant generates a
-# header-only widener. Loom rejects an entry whose class or member does not exist
-# ("Unable to find ..."), which is what an ungated block would produce there.
-#
-# 1.18.2 is included (>=1.18) because the 1.18 ports need the IndexMerger / SectionPos /
-# BlockStateBase$Cache / PalettedContainer$Data widenings below - all verified present on
-# 1.18.2 with javap, and absent under those names on 1.16.5.
 #? if >=1.18 {
 #? if >=26.1 {
 accessible method net/minecraft/client/resources/model/geometry/QuadCollection <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
@@ -19,16 +12,8 @@ accessible method net/minecraft/client/resources/model/geometry/QuadCollection$B
 accessible method net/minecraft/client/resources/model/QuadCollection <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
 accessible method net/minecraft/client/resources/model/QuadCollection$Builder createFromSublists (Ljava/util/List;IIIIIII)Lnet/minecraft/client/resources/model/QuadCollection;
 #?}
-
-#? if >=1.21.6 && <26.3 {
-mutable field com/mojang/blaze3d/opengl/GlProgram uniformsByName Ljava/util/Map;
-#?}
 #? }
 
-# SectionPos's (int,int,int) constructor is private on every version we build, so the AW is
-# unconditional. IndexMerger is package-private everywhere, but its accessor changed: 1.18.2
-# added a direct size() while 1.16.5 only exposes getList() (verified in both vendored trees),
-# so the two member sets cannot share a block.
 accessible method net/minecraft/core/SectionPos <init> (III)V
 
 #? if >=1.18 {
@@ -54,16 +39,10 @@ accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockState
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache collisionShape Lnet/minecraft/world/phys/shapes/VoxelShape;
 #? }
 
-# PalettedContainer.Data only exists from 1.18.2 on; 1.16.5 keeps the palette and the bit
-# storage in separate fields (verified with javap on both mapped jars).
 #? if >=1.18.2 {
 accessible class net/minecraft/world/level/chunk/PalettedContainer$Data
 #? }
 
-# PalettedContainer.Configuration is the Data holder's companion record from 1.18.2 up to
-# 1.21.6 - 1.21.9 inlined it into Data (javap on the loom-mapped jars: present 1.19.2-1.21.6,
-# absent 1.21.9+). UniformPaletteCache only stores Data, so nothing references it, but
-# MixinPalettedContainer reaches it through Data, hence the widening while it exists.
 #? if >=1.18.2 && <1.21.9 {
 accessible class net/minecraft/world/level/chunk/PalettedContainer$Configuration
 #? }
@@ -74,10 +53,6 @@ accessible method net/minecraft/client/Camera$NearPlane <init> (Lnet/minecraft/w
 
 accessible field net/minecraft/world/level/levelgen/Xoroshiro128PlusPlus seedLo J
 accessible field net/minecraft/world/level/levelgen/Xoroshiro128PlusPlus seedHi J
-
-#? if <1.21.9 {
-accessible method net/minecraft/client/gui/Font getFontSet (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/gui/font/FontSet;
-#?}
 
 accessible class net/minecraft/server/packs/resources/FallbackResourceManager$PackEntry
 accessible method net/minecraft/server/packs/resources/FallbackResourceManager$PackEntry filterAll (Ljava/util/Collection;)V
@@ -91,3 +66,40 @@ accessible field com/mojang/blaze3d/vertex/PoseStack$Pose trustedNormals Z
 #?}
 #? }
 
+#? if >=1.21.6 && <26.1 {
+accessible class net/minecraft/client/renderer/block/ModelBlockRenderer$AmbientOcclusionRenderStorage
+accessible method net/minecraft/client/renderer/block/ModelBlockRenderer$AmbientOcclusionRenderStorage <init> ()V
+accessible class net/minecraft/client/renderer/block/ModelBlockRenderer$CommonRenderStorage
+accessible method net/minecraft/client/renderer/block/ModelBlockRenderer$CommonRenderStorage <init> ()V
+accessible field net/minecraft/client/renderer/block/ModelBlockRenderer$CommonRenderStorage scratchPos Lnet/minecraft/core/BlockPos$MutableBlockPos;
+accessible field net/minecraft/client/renderer/block/ModelBlockRenderer$CommonRenderStorage cache Lnet/minecraft/client/renderer/block/ModelBlockRenderer$Cache;
+accessible class net/minecraft/client/renderer/block/ModelBlockRenderer$Cache
+accessible method net/minecraft/client/renderer/block/ModelBlockRenderer$Cache getLightColor (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I
+accessible method net/minecraft/client/renderer/block/ModelBlockRenderer renderModelFaceAO (Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Ljava/util/List;Lnet/minecraft/client/renderer/block/ModelBlockRenderer$AmbientOcclusionRenderStorage;I)V
+accessible method net/minecraft/client/renderer/block/ModelBlockRenderer renderModelFaceFlat (Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;IIZLcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Ljava/util/List;Lnet/minecraft/client/renderer/block/ModelBlockRenderer$CommonRenderStorage;)V
+accessible method net/minecraft/client/renderer/block/ModelBlockRenderer shouldRenderFace (Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;ZLnet/minecraft/core/Direction;Lnet/minecraft/core/BlockPos;)Z
+#?}
+
+#? if >=26.1 {
+accessible class net/minecraft/client/renderer/state/gui/GuiRenderState$Node
+#?} else if >=1.21.6 {
+accessible class net/minecraft/client/gui/render/state/GuiRenderState$Node
+#?}
+
+#? if >=1.21.11 && <26.2 {
+accessible method com/mojang/blaze3d/opengl/DirectStateAccess flushMappedBufferRange (IJJI)V
+#?} else if >=1.21.9 && <1.21.11 {
+accessible method com/mojang/blaze3d/opengl/DirectStateAccess flushMappedBufferRange (IIII)V
+#?} else if >=1.21.6 && <1.21.9 {
+accessible method com/mojang/blaze3d/opengl/DirectStateAccess flushMappedBufferRange (III)V
+#?}
+
+#? if >=26.2 && <26.3 {
+accessible class com/mojang/blaze3d/vulkan/VulkanRenderPass$TextureViewAndSampler
+#?}
+#? if >=26.4 {
+accessible class com/mojang/renderpearl/backend/opengl/GlBuffer
+accessible class com/mojang/renderpearl/backend/opengl/GlBuffer$Direct
+accessible class com/mojang/renderpearl/backend/opengl/GlDevice
+accessible class com/mojang/renderpearl/backend/opengl/GlTexture
+#?}

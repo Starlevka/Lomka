@@ -7,6 +7,7 @@
 	"authorList": ["Starlev"],
 	"url": "https://github.com/Starlevka/Lomka",
 	"updateUrl": "",
+	"credits": "Includes adaptations from EfficientHashing (LGPL-3.0-only) by ZZZank and C2ME (MIT) by ishland; the hardware-blit path references Tritium (MIT). License texts and per-project notices ship in META-INF/licenses.",
 	"logoFile": "logo.png"
 	/*? if >=1.8 { */
 	,"useDependencyInformation": true

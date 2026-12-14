@@ -85,27 +85,9 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        String value = lomka$lookup(mixinClassName);
-        return value == null || value.equalsIgnoreCase("true") || value.equals("1");
-    }
-
-    /**
-     * Resolves a mixin's flag tolerating the several name forms Mixin may hand over: the
-     * fully qualified name as declared in the config, the same name without our package prefix, or
-     * the simple class name.
-     */
-    private static String lomka$lookup(String mixinClassName) {
-        String v = options.getProperty(mixinClassName);
-        if (v != null) {
-            return v;
-        }
-        String stripped = mixinClassName.startsWith(MIXIN_PREFIX)
-                ? mixinClassName.substring(MIXIN_PREFIX.length()) : mixinClassName;
-        v = options.getProperty(stripped);
-        if (v != null) {
-            return v;
-        }
-        return options.getProperty(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1));
+        Properties startup = options;
+        // These properties are owned by the plugin and never have a defaults chain.
+        return startup.isEmpty() || LomkaMixinConfig.isEnabled(mixinClassName, startup);
     }
 
     private static void lomka$loadOptions() {
@@ -130,8 +112,9 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
             options = loaded;
 
             Set<String> packaged = new HashSet<String>(lomka$packagedMixins());
-            for (String p : new HashSet<String>(packaged)) {
-                packaged.add(p.substring(p.lastIndexOf('.') + 1));
+            Set<String> features = new HashSet<String>();
+            for (String p : packaged) {
+                features.add(LomkaMixinConfig.featureKey(p));
             }
 
             List<String> disabled = new ArrayList<String>();
@@ -141,8 +124,8 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
                 String raw = loaded.getProperty(key);
 
                 String norm = key.startsWith(MIXIN_PREFIX) ? key.substring(MIXIN_PREFIX.length()) : key;
-                String simple = key.substring(key.lastIndexOf('.') + 1);
-                if (!packaged.contains(key) && !packaged.contains(norm) && !packaged.contains(simple)) {
+                if (!features.contains(norm) && !packaged.contains(norm)
+                        && !LomkaMixinConfig.isLegacyAlias(key)) {
                     stale.add(key);
                     continue;
                 }
@@ -153,7 +136,7 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
                 }
 
                 if (!(raw.equalsIgnoreCase("true") || raw.equals("1"))) {
-                    disabled.add(simple);
+                    disabled.add(LomkaMixinConfig.featureKey(norm));
                 }
             }
 
@@ -178,24 +161,11 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
-    private static String lomka$defaultConfig() {
-        return "# Mixin configuration file for Lomka mod.\n"
-                + "#\n"
-                + "# Each line overrides a single optimization patch at runtime:\n"
-                + "#   <fully.qualified.MixinName> = true|false\n"
-                + "#\n"
-                + "# Missing keys stay enabled, so this file only needs entries for\n"
-                + "# patches you want to turn OFF. Note that disabling patches reduces\n"
-                + "# performance and may change behavior; this file is intended for\n"
-                + "# debugging and mod-compatibility triage.\n"
-                + "#\n"
-                + "# Patches come in groups whose members depend on each other; disabling\n"
-                + "# one half of a group throws at runtime rather than degrading.\n"
-                + "#\n"
-                + "# The full list of mixins with descriptions lives here:\n"
-                + "# " + WIKI_URL + "\n"
-                + "#\n"
-                + "# By default, this file is empty except for this notice.\n";
+    static String lomka$defaultConfig() {
+        return "# Lomka optimization overrides. Missing keys are enabled.\n"
+                + "# Prefer the in-game settings screen; server users can set <mixin>=false.\n"
+                + "# Restart Minecraft to apply changes.\n"
+                + "# Technical keys and compatibility details: " + WIKI_URL.trim() + "\n";
     }
 
     /**
@@ -208,7 +178,13 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
      * {@code server} are its only arrays of strings, and every other array in it ({@code version})
      * holds numbers. Failures degrade to "key validation skipped", never to a broken boot.
      */
-    private static List<String> lomka$packagedMixins() {
+    public static Properties startupOptions() { Properties copy = new Properties(); copy.putAll(options); return copy; }
+    private static List<String> packagedCache;
+    public static synchronized List<String> lomka$packagedMixins() {
+        if (packagedCache == null) packagedCache = Collections.unmodifiableList(lomka$readPackagedMixins());
+        return packagedCache;
+    }
+    private static List<String> lomka$readPackagedMixins() {
         List<String> out = new ArrayList<String>();
         InputStream in = LomkaMixinPlugin.class.getResourceAsStream("/lomka.mixins.json");
         if (in == null) {

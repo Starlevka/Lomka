@@ -121,12 +121,17 @@ ext.generateMixinConfig = { File generatedJavaRoot, File outputFile, Map options
     }
 
     scanRoot.eachFileRecurse(groovy.io.FileType.FILES) { f ->
-        if (!f.name.endsWith('.java') || !f.name.startsWith('Mixin')) {
+        if (!f.name.endsWith('M.java') && !f.name.endsWith('A.java')) {
             return
         }
         def relative = scanRoot.toPath().relativize(f.toPath()).toString().replace('\\', '/')
         def name = relative.replace('.java', '').replace('/', '.')
-        if (relative.startsWith('net/minecraft/client/')) {
+        def isClient = relative.startsWith('render/') ||
+            relative.startsWith('client_tick/') ||
+            relative.startsWith('alloc/search_tree/') ||
+            relative.startsWith('resources/') ||
+            relative.startsWith('thirdparty/tritium/')
+        if (isClient) {
             client << name
         } else {
             common << name
@@ -168,6 +173,22 @@ ext.generateMixinConfig = { File generatedJavaRoot, File outputFile, Map options
 }
 
 ext.runLegacyPreprocessor = { File sourceRoot, File outputRoot, String mcVersion ->
+    if (outputRoot.isDirectory()) {
+        outputRoot.eachFileRecurse(groovy.io.FileType.FILES) { generated ->
+            def relative = outputRoot.toPath().relativize(generated.toPath()).toString()
+            if (!new File(sourceRoot, relative).isFile()) generated.delete()
+        }
+        // Pruning files alone leaves the directories that held them behind, and Gradle packages
+        // an empty directory as a zero-byte zip entry - so deleting a resource shipped dead
+        // folder names in every jar. Collect first: eachFileRecurse walks lazily and cannot
+        // survive a subtree disappearing underneath it. Deepest first, so children go before parents.
+        def staleDirs = []
+        outputRoot.eachFileRecurse(groovy.io.FileType.DIRECTORIES) { generatedDir ->
+            def relative = outputRoot.toPath().relativize(generatedDir.toPath()).toString()
+            if (!new File(sourceRoot, relative).isDirectory()) staleDirs.add(generatedDir)
+        }
+        staleDirs.sort { a, b -> b.path.length() <=> a.path.length() }.each { it.deleteDir() }
+    }
     sourceRoot.eachFileRecurse(groovy.io.FileType.FILES) { sourceFile ->
         def name = sourceFile.name
         def relative = sourceRoot.toPath().relativize(sourceFile.toPath()).toString()

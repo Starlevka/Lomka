@@ -39,6 +39,9 @@ repositories {
 }
 
 dependencies {
+    if (sc.current.parsed >= "1.21.4") {
+        compileOnly("io.github.llamalad7:mixinextras-neoforge:0.5.3")
+    }
 	if (sc.current.parsed < "1.21.11") {
 		compileOnly("org.jspecify:jspecify:1.0.0")
 	}

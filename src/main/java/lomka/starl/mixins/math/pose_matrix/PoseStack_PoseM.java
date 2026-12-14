@@ -1,0 +1,84 @@
+/*
+ * This file is part of Lomka (https://github.com/Starlevka/Lomka)
+ * Copyright (C) 2026 Starlev (a.k.a. Starlevka) and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, version 3 of the License only.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package lomka.starl.mixins.math.pose_matrix;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.MatrixUtil;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
+import lomka.starl.common.pose.NativePose;
+
+/** Matrix mulPose and normal-matrix calculations without temporary matrices. */
+//? if >=1.21.6 {
+@Mixin(PoseStack.Pose.class)
+public abstract class PoseStack_PoseM {
+
+    @Shadow @Final private Matrix4f pose;
+    @Shadow @Final private Matrix3f normal;
+
+    @Shadow private void computeNormalMatrix() {}
+
+    /**
+     * @author Starlev
+     * @reason Multiplies the normal matrix directly without allocating a temporary Matrix3f on the orthonormal path.
+     */
+    @Overwrite
+    public void mulPose(Matrix4fc m) {
+        this.pose.mul(m);
+        if (!MatrixUtil.isPureTranslation(m)) {
+            //? if >=26.1 {
+            /*if (MatrixUtil.checkPropertyRaw(m, Matrix4fc.PROPERTY_ORTHONORMAL)) {*/
+            //? } else {
+            if (MatrixUtil.isOrthonormal(m)) {
+            //? }
+                NativePose.multiplyNormal(this.normal, m);
+            } else {
+                this.computeNormalMatrix();
+            }
+        }
+    }
+}
+//?} else if >=1.21 && <1.21.6 {
+/*@Mixin(PoseStack.class)
+public abstract class PoseStack_PoseM {
+
+    @Shadow @Final private java.util.Deque<PoseStack.Pose> poseStack;
+
+    // @author Starlev - Multiplies or inverts-and-transposes the normal matrix in place without temporary Matrix3f allocations.
+    @Overwrite
+    public void mulPose(Matrix4f m) {
+        PoseStack.Pose pose = this.poseStack.getLast();
+        pose.pose().mul(m);
+        if (!MatrixUtil.isPureTranslation(m)) {
+            if (MatrixUtil.isOrthonormal(m)) {
+            NativePose.multiplyNormal(pose.normal(), m);
+            } else {
+                NativePose.normal(pose.pose(), pose.normal());
+                pose.trustedNormals = false;
+            }
+        }
+    }
+}
+*///?}

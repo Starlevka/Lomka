@@ -1,7 +1,48 @@
 # Changelog (Legacy)
 
 Release notes for the legacy builds: Minecraft **1.7.10**, **1.8.9** and **1.12.2**, on **Forge**
-and on **Ornithe**. The modern variants (1.16.5 - 26.3) are tracked in [CHANGELOG.md](CHANGELOG.md).
+and on **Ornithe**. The modern variants (1.16.5 - 26.4) are tracked in [CHANGELOG.md](CHANGELOG.md).
+
+## [1.0.0] - 2026-12-14
+
+### New
+
+- Added an in-game optimization menu with English descriptions, default reset and a restart reminder. Open it through the Forge mod list or Mod Menu on Ornithe.
+- The menu lists only patches available in the installed build and follows the packaged mixin order, with client patches before common patches.
+
+### Performance
+
+- Replaced `BiomeColorHelper` / `BiomeColors` 3x3 grass, foliage, and water tint box-iterator chains with direct coordinate stepping over a single stack-local mutable position (`BiomeColorHelperM` / `BiomeColorsM`, Forge and Ornithe, 1.8.9 and 1.12.2). **NEW**
+- Replaced Guava `AbstractIterator` state machines and bound-endpoint allocations in `BlockPos` region iteration (`getAllInBox*` / `iterateRegion*`) with direct `Iterator` implementations (`BlockPosM`, Forge and Ornithe, 1.8.9 and 1.12.2). **NEW**
+- Compacted per-entity scoreboard tag storage (`tags` / `commandTags`) with `ObjectArraySet` sharing an empty backing array, and short-circuited empty recursive passenger queries (`EntityM`, Forge and Ornithe, 1.12.2). **NEW**
+- Added walk-node pathfinding allocation reductions (`WalkNodeProcessorM` / `WalkNodeEvaluatorM`, Forge and Ornithe, 1.12.2) reusing mutable block coordinates for neighbor expansion, downward checks, and node-type queries. **NEW**
+- Added compact ID-map hashing and sizing (`IntIdentityHashBiMapM` / `CrudeIncrementalIntIdentityHashMapM`, Forge and Ornithe, 1.12.2) using 32-bit unsigned Lemire multiply-shift hashing, hoisted probing, and in-place table growth. **NEW**
+- Added primitive `int[4096]` BFS queue and 6-bit direction bitmask chunk visibility flood-fill (`VisGraphM` / `ChunkOcclusionGraphM`, Forge 1.12.2, Ornithe 1.8.9 and 1.12.2). **NEW**
+- Added `O(1)` leading-zero `getVarIntSize` table and single-byte `readVarLong` fast path (`PacketBufferM` / `PacketByteBufM`, all legacy variants for `VarInt`, 1.8.9 and 1.12.2 for `VarLong`). **NEW**
+- Extended `MathHelper` optimizations with bitwise `roundUp` for power-of-two intervals (Forge `1.8.9` and `1.12.2`, Ornithe `1.12.2`), leading-zero `log2DeBruijn` (Forge and Ornithe `1.12.2`), and normalized `wrapDegrees` / `wrapAngleTo180` remainder skipping (all Forge and Ornithe variants). **NEW**
+- Skipped locking an empty outbound packet queue. (Forge and Ornithe, 1.8.9 and 1.12.2) **NEW**
+- Added compact search-index construction and storage using packed ranks and adaptive-width lists. Vanilla sorting and search behavior are preserved. (Forge and Ornithe, 1.12.2) **NEW**
+- Skipped regex processing for plain translations without caching dictionaries. Formatting, duplicate keys, stream ownership and Forge's language-loading hook are preserved. (All legacy variants) **NEW**
+- Selected baked model face directions from vector components without creating a direction array. Degenerate and non-finite inputs retain vanilla's UP fallback. (Forge and Ornithe, 1.8.9 and 1.12.2) **NEW**
+- Cached resource identifier strings, adapted from C2ME. (All legacy variants) **NEW**
+- Reused one metadata identifier per resource request across pack lookups, retaining pack order and missing-resource behavior. (Forge 1.12.2; Ornithe 1.7.10, 1.8.9, and 1.12.2) **REWORK**
+
+### Bug fixes
+
+- Fixed `BoxM` (`1.7.10` Ornithe) returning swapped X hit sides (`EAST`/`WEST` enum ordinal vs vanilla side IDs `4`/`5`).
+- Fixed `WalkNodeProcessorM` / `WalkNodeEvaluatorM` (`1.12.2`) so `getSafePoint` / `getValidNode` no longer alias `blockPos` across recursive calls.
+- Allowed Ornithe packet compression overwrites to apply when another mod widens the target methods to public. (1.8.9 and 1.12.2)
+
+### Removed
+
+- Removed Ornithe `MixinDirection` (`DirectionTables`); direction lookup tables remain in Forge `1.8.9` and `1.12.2` (`EnumFacingM`).
+
+### Changed
+
+- Reorganized mixins into feature-folder packages (`lomka.starl.mixins.<feature>.*`) while keeping legacy `Mixin*` override compatibility; configuration files retain user overrides and unknown keys, and menu edits apply after restart.
+- Search-index storage widens for longer offsets and real NUL characters, preserving the separate terminator. Former split build/storage keys remain recognized. (1.12.2)
+- Renamed the hash-only `MixinVec3i` patch to `Vec3iM` (`thirdparty.efficienthashing`); former `MixinVec3i` / `MixinVec3iHash` overrides remain supported via feature-key resolution or should use `thirdparty.efficienthashing`.
+- Added upstream attribution and bundled third-party license notices for adapted code.
 
 ## [0.7.0] - 2026-10-10
 

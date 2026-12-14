@@ -1,9 +1,5 @@
-# Same reason as lomka.ct: every entry below widens a 1.17+ class, and an unknown member is a
-# hard error in the Forge transformer. 1.16.5 therefore ships an empty transformer, which is valid
-# (see the legacy tree's "declared but empty AT" rule) - it stays declared.
-#
-# 1.18.2 is included: the IndexMerger / SectionPos / BlockStateBase$Cache / PalettedContainer$Data
-# widenings are needed by the 1.18 ports and all resolve there (verified with javap).
+public net.minecraft.core.SectionPos <init>(III)V
+
 #? if >=1.18 {
 #? if >=26.1 {
 public net.minecraft.client.resources.model.geometry.QuadCollection <init>(Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
@@ -12,16 +8,8 @@ public net.minecraft.client.resources.model.geometry.QuadCollection$Builder crea
 public net.minecraft.client.resources.model.QuadCollection <init>(Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
 public net.minecraft.client.resources.model.QuadCollection$Builder createFromSublists(Ljava/util/List;IIIIIII)Lnet/minecraft/client/resources/model/QuadCollection;
 #?}
+#? }
 
-#? if >=1.21.6 && <26.3 {
-private-f com.mojang.blaze3d.opengl.GlProgram uniformsByName # Ljava/util/Map;
-#?}
-
-# SectionPos's (int,int,int) constructor is private on every version we build.
-public net.minecraft.core.SectionPos <init>(III)V
-
-# IndexMerger is package-private everywhere, but 1.16.5 only exposes getList() where 1.18.2
-# added a direct size() (verified in both vendored trees), so the member sets are version-gated.
 #? if >=1.18 {
 public net.minecraft.world.phys.shapes.IndexMerger
 public net.minecraft.world.phys.shapes.IndexMerger$IndexConsumer
@@ -54,9 +42,6 @@ public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache
 #?}
 #? }
 
-# PalettedContainer$Data exists only from 1.18.2 on. Its companion Configuration record holds
-# from 1.18.2 to 1.21.6 - 1.21.9 inlined it into Data (javap on the loom-mapped jars: present
-# 1.19.2-1.21.6, absent 1.21.9+), and the transformer rejects an unknown member.
 #? if >=1.18.2 {
 public net.minecraft.world.level.chunk.PalettedContainer$Data
 #? }
@@ -65,8 +50,6 @@ public net.minecraft.world.level.chunk.PalettedContainer$Configuration
 #? }
 
 #? if >=1.19 {
-# InvokerBlockBehaviour needs no widening on 1.18+: BlockBehaviour.getCollisionShape(BlockState,
-# BlockGetter, BlockPos, CollisionContext) is already public there (verified with javap).
 public net.minecraft.client.Camera$NearPlane
 public net.minecraft.client.Camera$NearPlane <init>(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V
 
@@ -76,12 +59,6 @@ public net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus f_190090_ # seedH
 #?} else {
 public net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus seedLo # J
 public net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus seedHi # J
-#?}
-
-#? if <1.21 {
-public net.minecraft.client.gui.Font m_92863_(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/gui/font/FontSet;
-#?} else {
-public net.minecraft.client.gui.Font getFontSet(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/gui/font/FontSet;
 #?}
 
 public net.minecraft.server.packs.resources.FallbackResourceManager$PackEntry
@@ -95,5 +72,47 @@ public com.mojang.blaze3d.vertex.PoseStack$Pose <init>(Lorg/joml/Matrix4f;Lorg/j
 #? if >=1.21 {
 public com.mojang.blaze3d.vertex.PoseStack$Pose trustedNormals # Z
 #?}
-#? }
 
+#? if >=1.21.6 && <26.1 {
+public net.minecraft.client.renderer.block.ModelBlockRenderer$AmbientOcclusionRenderStorage
+public net.minecraft.client.renderer.block.ModelBlockRenderer$AmbientOcclusionRenderStorage <init>()V
+public net.minecraft.client.renderer.block.ModelBlockRenderer$CommonRenderStorage
+public net.minecraft.client.renderer.block.ModelBlockRenderer$CommonRenderStorage <init>()V
+public net.minecraft.client.renderer.block.ModelBlockRenderer$CommonRenderStorage scratchPos # Lnet/minecraft/core/BlockPos$MutableBlockPos;
+public net.minecraft.client.renderer.block.ModelBlockRenderer$CommonRenderStorage cache # Lnet/minecraft/client/renderer/block/ModelBlockRenderer$Cache;
+public net.minecraft.client.renderer.block.ModelBlockRenderer$Cache
+public net.minecraft.client.renderer.block.ModelBlockRenderer$Cache getLightColor(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I
+public net.minecraft.client.renderer.block.ModelBlockRenderer renderModelFaceAO(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Ljava/util/List;Lnet/minecraft/client/renderer/block/ModelBlockRenderer$AmbientOcclusionRenderStorage;I)V
+public net.minecraft.client.renderer.block.ModelBlockRenderer renderModelFaceFlat(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;IIZLcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Ljava/util/List;Lnet/minecraft/client/renderer/block/ModelBlockRenderer$CommonRenderStorage;)V
+public net.minecraft.client.renderer.block.ModelBlockRenderer shouldRenderFace(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;ZLnet/minecraft/core/Direction;Lnet/minecraft/core/BlockPos;)Z
+#?}
+
+#? if >=26.1 {
+public net.minecraft.client.renderer.state.gui.GuiRenderState$Node
+#?} else if >=1.21.6 {
+public net.minecraft.client.gui.render.state.GuiRenderState$Node
+#?}
+
+#? if >=1.21.11 && <26.2 {
+public com.mojang.blaze3d.opengl.DirectStateAccess flushMappedBufferRange(IJJI)V
+public com.mojang.blaze3d.opengl.DirectStateAccess$Core flushMappedBufferRange(IJJI)V
+public com.mojang.blaze3d.opengl.DirectStateAccess$Emulated flushMappedBufferRange(IJJI)V
+#?} else if >=1.21.9 && <1.21.11 {
+public com.mojang.blaze3d.opengl.DirectStateAccess flushMappedBufferRange(IIII)V
+public com.mojang.blaze3d.opengl.DirectStateAccess$Core flushMappedBufferRange(IIII)V
+public com.mojang.blaze3d.opengl.DirectStateAccess$Emulated flushMappedBufferRange(IIII)V
+#?} else if >=1.21.6 && <1.21.9 {
+public com.mojang.blaze3d.opengl.DirectStateAccess flushMappedBufferRange(III)V
+public com.mojang.blaze3d.opengl.DirectStateAccess$Core flushMappedBufferRange(III)V
+public com.mojang.blaze3d.opengl.DirectStateAccess$Emulated flushMappedBufferRange(III)V
+#?}
+
+#? if >=26.2 && <26.3 {
+public com.mojang.blaze3d.vulkan.VulkanRenderPass$TextureViewAndSampler
+#?}
+#? if >=26.4 {
+public com.mojang.renderpearl.backend.opengl.GlBuffer
+public com.mojang.renderpearl.backend.opengl.GlBuffer$Direct
+public com.mojang.renderpearl.backend.opengl.GlDevice
+public com.mojang.renderpearl.backend.opengl.GlTexture
+#?}

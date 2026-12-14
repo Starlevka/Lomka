@@ -39,7 +39,7 @@ tasks.create(lomkaPreprocessTask) {
 		def resourcesDir = file("$buildDir/generated-src/resources")
 		def configFile = new File(resourcesDir, 'lomka.mixins.json')
 		generateMixinConfig(file("$buildDir/generated-src/java"), configFile,
-			lomkaRefmap ? [refmap: lomkaRefmap] : [:])
+			lomkaRefmap ? [refmap: lomkaRefmap, minVersion: '0.8'] : [minVersion: '0.8'])
 		if (lomkaConfigCopy) {
 			new File(resourcesDir, lomkaConfigCopy).text = configFile.text
 		}
@@ -73,3 +73,5 @@ tasks.matching { it.name == 'jar' }.all {
 		attributes('FMLAT': 'accesstransformer.cfg')
 	}
 }
+
+

@@ -19,7 +19,7 @@
 
 package lomka;
 
-//? if >=1.17 {
+//? if >=1.18 {
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 //? }
@@ -33,8 +33,8 @@ import net.fabricmc.api.ModInitializer;
 
 public final class Lomka {
     public static final String MOD_ID  = "lomka";
-    public static final String VERSION = /*$ mod_version */ "0.7.0";
-    //? if >=1.17 {
+    public static final String VERSION = /*$ mod_version */ "1.0.0";
+    //? if >=1.18 {
     private static final Logger LOGGER  = LoggerFactory.getLogger(MOD_ID);
     //? }
 
@@ -42,7 +42,7 @@ public final class Lomka {
     }
 
     public static void init() {
-        //? if >=1.17 {
+        //? if >=1.18 {
         LOGGER.info("Lomka v" + VERSION + " - Initializing... * Initialized!");
         //? }
     }
@@ -61,14 +61,24 @@ public final class Lomka {
 
         public Forge() {
             Lomka.init();
+            if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+                lomka.starl.config.LomkaClientConfig.register();
+            }
         }
     }*/
     //?} else if neoforge {
     /*@Mod(Lomka.MOD_ID)
     public static final class NeoForge {
 
-        public NeoForge() {
+        public NeoForge(net.neoforged.fml.ModContainer container) {
             Lomka.init();
+            //? if >=1.21.9 {
+            if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
+            //?} else {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            //?}
+                lomka.starl.config.LomkaClientConfig.register(container);
+            }
         }
     }*/
     //?}
