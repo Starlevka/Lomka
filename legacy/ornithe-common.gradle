@@ -86,8 +86,6 @@ processResources {
 	inputs.property 'mcversion', project.minecraft_version
 
 	filesMatching('fabric.mod.json') {
-		// expand interprets the backslash escapes of the file as well, so the manifest must
-		// not carry a JSON escape: a raw newline would make the packaged manifest invalid.
 		expand 'version': lomkaModVersion, 'mcversion': project.minecraft_version
 	}
 }

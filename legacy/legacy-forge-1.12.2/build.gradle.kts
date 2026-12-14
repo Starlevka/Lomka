@@ -10,7 +10,7 @@ plugins {
 	id("com.gtnewhorizons.retrofuturagradle") version "2.0.6"
 }
 
-version = "0.8.0"
+version = "1.0.0"
 group = "lomka.starl"
 
 val artifactStem = "lomka-$version-forge+$targetMcVersion"

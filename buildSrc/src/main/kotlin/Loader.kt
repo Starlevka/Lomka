@@ -1,12 +1,5 @@
 @file:Suppress("unused")
 
-/**
- * Maven range for a pinned MC version, or a closed range when the variant spans several.
- *
- * A range with identical boundaries (`[1.19.2,1.19.2]`) is rejected by Forge's
- * MavenVersionAdapter ("Range cannot have identical boundaries") and aborts mod loading,
- * so an exact pin has to be spelled as the single-element form `[1.19.2]`.
- */
 private fun exactOrRange(min: String, max: String): String =
 	if (min == max) "[$min]" else "[$min,$max]"
 
@@ -57,11 +50,16 @@ sealed class Loader(val id: String) {
 				appendLine("  \"description\": ${jsonStr(fabricDescription)},")
 				appendLine("  \"icon\": ${jsonStr("assets/${ctx.modId}/icon.png")},")
 				appendLine("  \"license\": \"LGPL-3.0-only\",")
+				appendLine("  \"custom\": {")
+				appendLine("    \"modmenu\": {")
+				appendLine("      \"update_checker\": true")
 				if (ctx.credits.isNotBlank()) {
-					appendLine("  \"custom\": {")
+					appendLine("    },")
 					appendLine("    \"${ctx.modId}:credits\": ${jsonStr(ctx.credits)}")
-					appendLine("  },")
+				} else {
+					appendLine("    }")
 				}
+				appendLine("  },")
 				appendLine("  \"environment\": \"*\",")
 				appendLine("  \"accessWidener\": ${jsonStr("${ctx.stonecutterVersion}.accesswidener")},")
 				appendLine("  \"entrypoints\": {")
@@ -106,10 +104,6 @@ sealed class Loader(val id: String) {
 		override fun generateManifest(ctx: Context): String {
 			val mcVersionRange = mcRange(ctx)
 			val neoforgeVersionRange = when {
-				// 26.x NeoForge is still beta-only. Every 26.x release carries a "-beta" qualifier,
-				// and Maven orders a qualified version below the same version without one, so a
-				// floor of plain "26.x" rejects 26.x.0.0-beta - the first and lowest build of the
-				// line - and the loader then refuses to start with "requires neoforge 26.x or above".
 				ctx.currentMcVersion.startsWith("26.") -> "[${ctx.stonecutterVersion}.0-beta,)"
 				ctx.stonecutter.eval(ctx.currentMcVersion, "<1.21") -> "[20,)"
 				ctx.stonecutter.eval(ctx.currentMcVersion, "<1.21.10") -> "[21.0,)"

@@ -21,53 +21,40 @@ fun File.stripBlockComments(): File {
 	return this
 }
 
+fun File.stripTrailingJsonCommas(): File {
+	val input = readText()
+	val output = StringBuilder(input.length)
+	var inString = false
+	var escaped = false
+	for (i in input.indices) {
+		val c = input[i]
+		if (inString) {
+			output.append(c)
+			if (escaped) escaped = false
+			else if (c == '\\') escaped = true
+			else if (c == '"') inString = false
+		} else {
+			if (c == '"') inString = true
+			if (c == ',') {
+				var next = i + 1
+				while (next < input.length && input[next].isWhitespace()) next++
+				if (next < input.length && (input[next] == ']' || input[next] == '}')) continue
+			}
+			output.append(c)
+		}
+	}
+	writeText(output.toString())
+	return this
+}
+
 private val MIXIN_SOURCE_ROOT = "lomka/starl/mixins"
 
-/**
- * Shared roots whose only consumers are mixins, excluded per version range.
- *
- * `duck` + non-record `utils` below 1.19: the shared helpers target 1.19+ classes, but the
- * 1.16.5 / 1.18.2 `<1.19` port block in `lomka.mixins.json5` lists real mixins again
- * (Mth/ARGB/Util/BlockPos/Cursor3D/Vec3i/Direction/SectionPos/NBT/CompressionEncoder/
- * BlockStateBaseCache/PalettedContainer/Heightmap/LayerLight/VoxelShapes/AABB/ChunkStatus/
- * Channel/SoundEngine/Material/Minecraft/RenderTarget) - and those mixins import the duck
- * interfaces plus DirectionTables/UniformPaletteCache. Excluding the whole roots alongside
- * `excludeUnlistedMixins` therefore produces "cannot find symbol" at the mixin call sites,
- * which is the opposite of the empty-variant honesty the block was written for.
- *
- * Records are still excluded below 1.18 (class-file 55): `UniformPaletteCache` and
- * `ResourceEntry` cannot load on a 1.16.5 JVM, and the 1.16.5 PalettedContainer has no
- * `Data` holder to key that memo on anyway (palette + BitStorage live in separate fields).
- * `AxisPoseRotate`/`BlockStepSweep` stay excluded: their only consumers (PoseStack,
- * BlockGetter) are gated >=1.19+ in the json5. The configuration model/plugin use Java 8
- * and a loader-neutral parser so the 1.16.5 variant can expose the same settings.
- *
- * When narrowing per file, keep this list in sync with the json5 `<1.19` block: whatever a
- * listed mixin imports has to compile, and whatever no listed mixin imports must stay out
- * (notably the JOML helpers on the <1.19.3 classpath shim).
- */
 private val MIXIN_ONLY_RECORDS_BELOW_1_18 = listOf(
-    "lomka/starl/utils/cache/UniformPaletteCache.java",
-    "lomka/starl/utils/pack/ResourceEntry.java"
+    "lomka/starl/common/chunk/UniformPaletteCache.java",
+    "lomka/starl/common/resources/ResourceEntry.java"
 )
 private val MIXIN_ONLY_JOML_HELPERS_BELOW_1_19 = listOf(
-    "lomka/starl/utils/math/AxisPoseRotate.java",
-    "lomka/starl/utils/math/BlockStepSweep.java"
-)
-
-/**
- * The competitor arbitration table, excluded below 1.21.4.
- *
- * Every patch in the table lives on 1.21.4+ - `Model#resetPose` (1.21.4+),
- * `DynamicUniformStorage#writeUniform` (1.21.6+), `FrameBufferCache#getFbo`
- * (26.2+) - so older variants ship no competing anchor and have nothing to step
- * aside for. The source file carries the same floor as a Stonecutter conditional
- * and the plugin's deferral check is gated with it, so nothing in an old variant
- * references the class; this exclusion only keeps the file out of the old source
- * sets instead of compiling it into an empty unit.
- */
-private val COMPAT_ARBITRATION_BELOW_1_21_4 = listOf(
-    "lomka/starl/config/LomkaCompat.java"
+    "lomka/starl/common/world/collisions/BlockStepSweep.java"
 )
 
 
@@ -102,7 +89,6 @@ fun Project.lomkaPlatform(loader: Loader) {
 	if (loader == Loader.FabricO || loader == Loader.FabricM) {
 		mainSources.srcDir(rootProject.file("src/headers/java"))
 	}
-	// Optional Mod Menu interfaces are compile-only signatures, never runtime classes.
 	tasks.withType<Jar>().configureEach { exclude("com/terraformersmc/modmenu/**") }
 
 	val parsed = sc.current.parsed
@@ -110,15 +96,9 @@ fun Project.lomkaPlatform(loader: Loader) {
 	val mixinsJson = sc.process(
 		rootProject.file("src/stonecutter/lomka.mixins.json5"),
 		"build/processed/${sc.current.project}/mixins/lomka.mixins.json"
-	).stripBlockComments()
+	).stripBlockComments().stripTrailingJsonCommas()
 	stripUtf8Bom(mixinsJson)
 	if (loader == Loader.Forge) {
-		// Production Forge remaps member names to SRG. The packaged lomka.refmap.json
-		// (wired by the legacyforge mixin extension) is only loaded when the config
-		// references it explicitly - without this key Mixin logs "No refMap loaded"
-		// and every @Inject/@ModifyConstant fails on obfuscated targets.
-		// The json5 template already declares the key for <1.21, so only fill it in when absent -
-		// writing it unconditionally emitted the key twice in the packaged config.
 		val text = mixinsJson.readText()
 		if (!text.contains("\"refmap\"")) {
 			mixinsJson.writeText(text.replaceFirst("{", "{\n  \"refmap\": \"lomka.refmap.json\","))
@@ -126,22 +106,14 @@ fun Project.lomkaPlatform(loader: Loader) {
 	}
 	mainSourceSet.resources.srcDir(mixinsJson.parentFile)
 
-	// Every variant build refreshes license headers on the shared source tree before compiling,
-	// so new classes and template edits converge without manual steps (see root licenseHeaders).
 	tasks.named("compileJava") {
 		dependsOn(rootProject.tasks.named("licenseHeaders"))
 	}
 
 	tasks.named<ProcessResources>("processResources") {
-		// Ship the project license text inside every jar so Modrinth/CurseForge scanners
-		// and end users can verify the terms without visiting the repository.
 		from(rootProject.file("LICENSE"))
 
 if (loader == Loader.Forge && parsed >= "1.19") {
-			// mods.toml's logoFile has to be a bare filename: 1.19.2 feeds it to
-			// AbstractPackResources#getRootResource(String), which throws IllegalArgumentException
-			// on any name containing '/', crashing the Forge mod list on selection. The root-level
-			// copy is what 1.19.2 resolves; assets/lomka/icon.png stays for Fabric/NeoForge.
 			from(rootProject.file("src/main/resources/assets/${prop("mod.id")}/icon.png")) {
 				into("")
 				rename { "logo.png" }
@@ -151,26 +123,12 @@ if (loader == Loader.Forge && parsed >= "1.19") {
 
 	excludeUnlistedMixins(mainSources, mixinsJson)
 
-	// Port helpers below 1.19 are narrowed per file, not per root: the json5 `<1.19` block
-	// lists real mixins that import the duck interfaces plus DirectionTables (MixinDirection)
-	// and UniformPaletteCache (MixinPalettedContainer, 1.18.2 only), so excluding the whole
-	// roots breaks those mixins with "cannot find symbol". What stays out:
-	// - records below 1.18 (class-file 55): UniformPaletteCache + ResourceEntry cannot load
-	//   on a 1.16.5 JVM; 1.16.5 has no PalettedContainer.Data to key the uniform memo on anyway.
-	// - JOML helpers below 1.19: AxisPoseRotate/BlockStepSweep are consumed only by the
-	//   >=1.19+ mixins (PoseStack/BlockGetter), which the json5 never lists there.
-	// - the competitor arbitration table below 1.21.4: every patch it arbitrates is 1.21.4+,
-	//   and the plugin's deferral check is gated with it, so the old variants do not need it.
-	if (parsed < "1.21.4") {
-		logger.lifecycle("Excluding the competitor arbitration table below 1.21.4: {}", COMPAT_ARBITRATION_BELOW_1_21_4)
-		mainSources.exclude(COMPAT_ARBITRATION_BELOW_1_21_4)
-	}
 	if (parsed < "1.19") {
 		logger.lifecycle("Excluding JOML-only helpers below 1.19: {}", MIXIN_ONLY_JOML_HELPERS_BELOW_1_19)
 		mainSources.exclude(MIXIN_ONLY_JOML_HELPERS_BELOW_1_19)
 	}
 	if (parsed < "1.18") {
-		logger.lifecycle("Excluding record helpers below 1.18: {}", MIXIN_ONLY_RECORDS_BELOW_1_18)
+		logger.lifecycle("Excluding record/pack helpers below 1.18: {}", MIXIN_ONLY_RECORDS_BELOW_1_18)
 		mainSources.exclude(MIXIN_ONLY_RECORDS_BELOW_1_18)
 	}
 
@@ -212,7 +170,6 @@ if (loader == Loader.Forge && parsed >= "1.19") {
 	tasks.register<Copy>("buildAndCollect") {
 		group = "build"
 		description = "Builds mod jars and copies results to `build/libs/{project}/`"
-		// Legacy ModDev moves the named jar to devlibs; collect the SRG-remapped output instead.
 		val binaryTask = if (loader == Loader.Forge) "reobfJar" else loader.jarTask
 		from(tasks.named<Jar>(binaryTask).flatMap { it.archiveFile })
 		from(tasks.named<Jar>(loader.sourcesJarTask).flatMap { it.archiveFile })
@@ -238,11 +195,6 @@ fun Project.lomkaAtFile(): File {
 	).stripHashComments().also { stripUtf8Bom(it) }
 }
 
-/**
- * Stonecutter copies processed template bytes verbatim, so a UTF-8 BOM saved by an
- * editor flows into every generated resource and crashes Gson-based mixin config
- * parsing at launch ("Expected BEGIN_OBJECT but was STRING"). Strips it defensively.
- */
 private fun stripUtf8Bom(file: File) {
 	val bytes = file.readBytes()
 	if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
@@ -272,6 +224,6 @@ private fun Project.excludeUnlistedMixins(mainSources: SourceDirectorySet, mixin
 }
 
 private fun parseMixinNames(configFile: File): Set<String> {
-	val pattern = Regex("\"((?:accessor|com\\.mojang|net\\.minecraft)\\.[\\w.]+)\"")
+	val pattern = Regex("\"([a-z][a-z0-9_]*(?:\\.[a-z0-9_]+)*\\.[A-Z][\\w$]*)\"")
 	return pattern.findAll(configFile.readText()).map { it.groupValues[1] }.toSet()
 }

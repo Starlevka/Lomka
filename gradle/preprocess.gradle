@@ -121,12 +121,17 @@ ext.generateMixinConfig = { File generatedJavaRoot, File outputFile, Map options
     }
 
     scanRoot.eachFileRecurse(groovy.io.FileType.FILES) { f ->
-        if (!f.name.endsWith('.java') || !f.name.startsWith('Mixin')) {
+        if (!f.name.endsWith('M.java') && !f.name.endsWith('A.java')) {
             return
         }
         def relative = scanRoot.toPath().relativize(f.toPath()).toString().replace('\\', '/')
         def name = relative.replace('.java', '').replace('/', '.')
-        if (relative.startsWith('net/minecraft/client/')) {
+        def isClient = relative.startsWith('render/') ||
+            relative.startsWith('client_tick/') ||
+            relative.startsWith('alloc/search_tree/') ||
+            relative.startsWith('resources/') ||
+            relative.startsWith('thirdparty/tritium/')
+        if (isClient) {
             client << name
         } else {
             common << name

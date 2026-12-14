@@ -1,6 +1,6 @@
 [versions]
 stonecutter = "0.9.7"
-fabric-loom = "1.16-SNAPSHOT"
+fabric-loom = "1.19.7"
 neoforge-moddev = "2.0.147"
 foojay = "1.0.0"
 

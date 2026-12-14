@@ -35,7 +35,7 @@ tasks.register("runClientAll") {
 		}
 
 		val timeoutSeconds = providers.gradleProperty("lomkaRunClientAllTimeoutSeconds")
-			.orNull?.toLongOrNull() ?: 40L
+			.orNull?.toLongOrNull() ?: 50L
 		if (timeoutSeconds <= 0L) {
 			throw GradleException("lomkaRunClientAllTimeoutSeconds must be positive")
 		}
@@ -132,14 +132,16 @@ stonecutter parameters {
 		replace("com.mojang.blaze3d.systems.CommandEncoder", "com.mojang.renderpearl.api.commands.CommandEncoder")
 		replace("com.mojang.blaze3d.systems.RenderPass", "com.mojang.renderpearl.api.commands.RenderPass")
 		replace("com.mojang.blaze3d.systems.GpuDevice", "com.mojang.renderpearl.api.device.GpuDevice")
-		replace("com.mojang.blaze3d.vertex.VertexFormatElement", "com.mojang.renderpearl.api.vertex.VertexFormatElement")
-		replace("com.mojang.blaze3d.vertex.VertexFormat", "com.mojang.renderpearl.api.vertex.VertexFormat")
 		replace("com.mojang.blaze3d.opengl.GlProgram", "com.mojang.renderpearl.backend.opengl.GlProgram")
 		replace("com.mojang.blaze3d.opengl.GlStateManager", "com.mojang.renderpearl.backend.opengl.GlStateManager")
 		replace("com.mojang.blaze3d.opengl.Uniform", "com.mojang.renderpearl.backend.opengl.Uniform")
 		replace("com.mojang.blaze3d.vulkan.VulkanDevice", "com.mojang.renderpearl.backend.vulkan.VulkanDevice")
 		replace("com.mojang.blaze3d.vulkan.VulkanGpuBuffer", "com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer")
 		replace("com.mojang.blaze3d.vulkan.VulkanUtils", "com.mojang.renderpearl.backend.vulkan.VulkanUtils")
+	}
+	replacements.string(current.parsed >= "26.3" && current.parsed < "26.4") {
+		replace("com.mojang.blaze3d.vertex.VertexFormatElement", "com.mojang.renderpearl.api.vertex.VertexFormatElement")
+		replace("com.mojang.blaze3d.vertex.VertexFormat", "com.mojang.renderpearl.api.vertex.VertexFormat")
 	}
 }
 
