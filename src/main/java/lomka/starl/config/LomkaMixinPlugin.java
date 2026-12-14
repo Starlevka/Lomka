@@ -28,9 +28,12 @@ import java.io.IOException;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 //? if >=1.17 {
 import org.slf4j.Logger;
@@ -42,18 +45,7 @@ import org.apache.logging.log4j.LogManager;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/**
- * Runtime switchboard for Lomka's mixins: on first launch the shipped
- * {@code config/lomka-mixins.properties} starts empty except for a notice, and each
- * line a user adds controls one optimization group:
- * <pre>
- *   net.minecraft.core.MixinCursor3D = false
- * </pre>
- * Keys are fully qualified mixin names exactly as listed in {@code lomka.mixins.json};
- * missing keys always mean enabled, so new mixins added by an update work without any
- * file migration. Descriptions and the full patch list live in the wiki - long before
- * any game class exists, so this class must stay free of Minecraft imports.
- */
+/** Runtime switchboard for Lomka's mixins, reading {@code config/lomka-mixins.properties} at mixin plugin load time. */
 public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
     //? if >=1.17 {
@@ -64,40 +56,81 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
     private static final String WIKI_URL = " https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration";
     private static final String MIXIN_PREFIX = "lomka.starl.mixins.";
     private static volatile Properties options = new Properties();
+    private static final Map<String, String> MIXIN_TARGETS = new ConcurrentHashMap<>();
+    private static final Set<String> REQUESTED = ConcurrentHashMap.newKeySet();
+    private static final Set<String> PRE_APPLIED = ConcurrentHashMap.newKeySet();
+    private static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
+    private static final Set<String> LOADED_TARGETS = ConcurrentHashMap.newKeySet();
+    private static final Set<String> OTHER_TARGETS = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Set<String>> OTHER_TARGET_OWNERS = new ConcurrentHashMap<>();
+    private static volatile java.lang.reflect.Method fabricIsClassLoaded;
+    private static volatile Object fabricLauncher;
+    private static volatile boolean fabricCheckInit;
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        Properties startup = options;
-        // These properties are owned by the plugin and never have a defaults chain.
-        if (!startup.isEmpty() && !LomkaMixinConfig.isEnabled(mixinClassName, startup)) {
-            return false;
+        String canon = LomkaMixinConfig.canonical(mixinClassName);
+        if (targetClassName != null) {
+            MIXIN_TARGETS.put(canon, targetClassName);
         }
+        Properties startup = options;
+        boolean enabled = LomkaMixinConfig.isEnabled(mixinClassName, startup);
+        if (enabled) {
+            REQUESTED.add(canon);
+        }
+        return enabled;
+    }
 
-        //? if >=1.21.4 {
-        // A patch that overwrites a method another mod also patches would destroy that
-        // mod's injection anchor, which fails their mixin and, with "required": true,
-        // crashes the launch. Step aside instead - there is no API to switch their
-        // mixin off from here. Only 1.21.4+ ships an arbitrated patch, so the older
-        // variants have no competing anchor and skip this check entirely.
-        String key = LomkaMixinConfig.canonical(mixinClassName);
-        String[] group = LomkaMixinConfig.groupMembers(key);
-        String competitor = null;
-        if (group == null) {
-            competitor = LomkaCompat.deferTo(key);
-        } else {
-            for (int i = 0; i < group.length; i++) {
-                competitor = LomkaCompat.deferTo(group[i]);
-                if (competitor != null) break;
+    private static boolean isTargetLoaded(String target) {
+        if (target == null) return false;
+        String dotName = target.replace('/', '.');
+        if (LOADED_TARGETS.contains(dotName)) return true;
+        if (!fabricCheckInit) {
+            try {
+                Class<?> base = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
+                Object launcher = base.getMethod("getLauncher").invoke(null);
+                if (launcher != null) {
+                    fabricIsClassLoaded = launcher.getClass().getMethod("isClassLoaded", String.class);
+                    fabricLauncher = launcher;
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                fabricCheckInit = true;
             }
         }
-        if (competitor != null) {
-            LOGGER.warn("Skipping {} - {} owns the same mixin anchor and our overwrite would break it",
-                    mixinClassName, competitor);
+        if (fabricLauncher != null && fabricIsClassLoaded != null) {
+            try {
+                return Boolean.TRUE.equals(fabricIsClassLoaded.invoke(fabricLauncher, dotName));
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static boolean isFailed(String key) {
+        String canon = LomkaMixinConfig.canonical(key);
+        if (!REQUESTED.contains(canon) || APPLIED.contains(canon)) {
             return false;
         }
-        //? }
+        if (PRE_APPLIED.contains(canon)) {
+            return true;
+        }
+        return isTargetLoaded(MIXIN_TARGETS.get(canon));
+    }
 
-        return true;
+    public static String targetClass(String key) {
+        return MIXIN_TARGETS.get(LomkaMixinConfig.canonical(key));
+    }
+
+    public static Set<String> conflictOwners(String key) {
+        String target = targetClass(key);
+        if (target == null) return Collections.emptySet();
+        String dotName = target.replace('/', '.');
+        Set<String> owners = OTHER_TARGET_OWNERS.get(dotName);
+        if (owners != null && !owners.isEmpty()) return Collections.unmodifiableSet(owners);
+        if (OTHER_TARGETS.contains(dotName) || OTHER_TARGETS.contains(target.replace('.', '/'))) {
+            return Collections.singleton("another mod");
+        }
+        return Collections.emptySet();
     }
 
     private static void lomka$loadOptions() {
@@ -109,7 +142,7 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
                 Files.write(file, lomka$defaultConfig().getBytes(StandardCharsets.UTF_8));
                 LOGGER.info("Created default {}", file);
             } catch (Exception e) {
-                LOGGER.info("Could not create {} - all mixins stay enabled", file, e);
+                LOGGER.info("Could not create {} - using built-in defaults", file, e);
                 return;
             }
         }
@@ -120,8 +153,9 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
             options = loaded;
 
             Set<String> packaged = new java.util.HashSet<>(lomka$packagedMixins());
-            for (String p : new java.util.HashSet<>(packaged)) {
-                packaged.add(p.substring(p.lastIndexOf('.') + 1));
+            Set<String> features = new java.util.HashSet<>();
+            for (String p : packaged) {
+                features.add(LomkaMixinConfig.featureKey(p));
             }
             List<String> disabled = new ArrayList<>();
             List<String> stale = new ArrayList<>();
@@ -130,8 +164,7 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
                 String raw = loaded.getProperty(key);
 
                 String norm = key.startsWith(MIXIN_PREFIX) ? key.substring(MIXIN_PREFIX.length()) : key;
-                String simple = key.substring(key.lastIndexOf('.') + 1);
-                if (!packaged.contains(key) && !packaged.contains(norm) && !packaged.contains(simple)) {
+                if (!features.contains(norm) && !packaged.contains(norm)) {
                     stale.add(key);
                     continue;
                 }
@@ -142,7 +175,7 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
                 }
 
                 if (!(raw.equalsIgnoreCase("true") || raw.equals("1"))) {
-                    disabled.add(key.substring(key.lastIndexOf('.') + 1));
+                    disabled.add(LomkaMixinConfig.featureKey(norm));
                 }
             }
 
@@ -156,16 +189,16 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
                 LOGGER.warn("Disabled {} mixin(s): {}", disabled.size(), String.join(", ", disabled));
             }
         } catch (Exception e) {
-            LOGGER.error("Failed to read {}, falling back to all-enabled", file, e);
+            LOGGER.error("Failed to read {}, falling back to built-in defaults", file, e);
             options = new Properties();
         }
     }
 
-    private static String lomka$defaultConfig() {
-        return "# Lomka mixin overrides. Missing keys are enabled.\n"
-                + "# Use the mod-list settings screen or set <mixin>=false.\n"
-                + "# Dependent patches are toggled together. Restart Minecraft to apply.\n"
-                + "# " + WIKI_URL + "\n";
+    static String lomka$defaultConfig() {
+        return "# Lomka optimization overrides. Missing keys use built-in defaults.\n"
+                + "# Prefer the in-game settings screen; server users can set <mixin>=true/false.\n"
+                + "# Restart Minecraft to apply changes.\n"
+                + "# Technical keys and compatibility details: " + WIKI_URL.trim() + "\n";
     }
 
     /** Reads the packaged, version-resolved mixin list from our own config resource. */
@@ -229,7 +262,66 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 
     @Override public String getRefMapperConfig() { return null; }
     @Override public List<String> getMixins() { return Collections.emptyList(); }
-    @Override public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
+    @Override
+    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
+        if (otherTargets != null) {
+            for (String target : otherTargets) {
+                if (target != null) OTHER_TARGETS.add(target.replace('/', '.'));
+            }
+        }
+        try {
+            for (org.spongepowered.asm.mixin.transformer.Config cfg : org.spongepowered.asm.mixin.Mixins.getConfigs()) {
+                String name = cfg.getName();
+                if (name == null || "lomka.mixins.json".equals(name)) continue;
+                org.spongepowered.asm.mixin.extensibility.IMixinConfig mc = cfg.getConfig();
+                if (mc == null) continue;
+                Set<String> targets = mc.getTargets();
+                if (targets == null) continue;
+                String label = formatCompetingConfig(name, mc);
+                for (String t : targets) {
+                    if (t == null) continue;
+                    OTHER_TARGET_OWNERS.computeIfAbsent(t.replace('/', '.'), k -> new LinkedHashSet<>()).add(label);
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall back to OTHER_TARGETS if Mixins.getConfigs() differs on an older Mixin runtime.
+        }
+    }
+
+    private static String formatCompetingConfig(String configName, org.spongepowered.asm.mixin.extensibility.IMixinConfig mc) {
+        String modId = null;
+        try {
+            Object src = mc.getClass().getMethod("getConfigSource").invoke(mc);
+            if (src != null) {
+                Object id = src.getClass().getMethod("getId").invoke(src);
+                if (id != null && !id.toString().isEmpty()) {
+                    modId = id.toString();
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        String pkg = null;
+        try {
+            pkg = mc.getMixinPackage();
+            if (pkg != null && pkg.endsWith(".")) {
+                pkg = pkg + "*";
+            }
+        } catch (Throwable ignored) {}
+
+        StringBuilder sb = new StringBuilder();
+        if (modId != null) {
+            sb.append(modId);
+            if (!configName.startsWith(modId)) {
+                sb.append(" [").append(configName).append(']');
+            }
+        } else {
+            sb.append(configName);
+        }
+        if (pkg != null && !pkg.isEmpty()) {
+            sb.append(" (").append(pkg).append(')');
+        }
+        return sb.toString();
+    }
 
     @Override public void onLoad(String configPath) {
         // joml.fastmath must be set before org.joml.Math is initialized (vanilla MatrixUtil/GivensParameters + any mod using JOML)
@@ -253,6 +345,20 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
         //?}
         lomka$loadOptions();
     }
-    @Override public void preApply(String targetClass, org.objectweb.asm.tree.ClassNode classNode, String mixinClass, IMixinInfo mixinInfo) {}
-    @Override public void postApply(String targetClass, org.objectweb.asm.tree.ClassNode classNode, String mixinClass, IMixinInfo mixinInfo) {}
+    @Override public void preApply(String targetClass, org.objectweb.asm.tree.ClassNode classNode, String mixinClass, IMixinInfo mixinInfo) {
+        if (targetClass != null) {
+            LOADED_TARGETS.add(targetClass.replace('/', '.'));
+        }
+        if (mixinClass != null) {
+            PRE_APPLIED.add(LomkaMixinConfig.canonical(mixinClass));
+        }
+    }
+    @Override public void postApply(String targetClass, org.objectweb.asm.tree.ClassNode classNode, String mixinClass, IMixinInfo mixinInfo) {
+        if (targetClass != null) {
+            LOADED_TARGETS.add(targetClass.replace('/', '.'));
+        }
+        if (mixinClass != null) {
+            APPLIED.add(LomkaMixinConfig.canonical(mixinClass));
+        }
+    }
 }

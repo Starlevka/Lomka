@@ -20,9 +20,12 @@
 package lomka.starl.config;
 
 import java.io.IOException;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 //? if <1.19 {
@@ -35,10 +38,12 @@ import net.minecraft.client.gui.components.Tooltip;
 
 /** Mod-list configuration screen. Changes apply on the next Minecraft launch. */
 public final class LomkaConfigScreen extends Screen {
-    private static final int TOP = 34;
+    private static final int TOP = 56;
     private final Screen parent;
     private LomkaMixinConfig config;
     private final LomkaConfigList list;
+    private EditBox searchBox;
+    private String searchQuery = "";
     private Button[] switches;
     private Button reset;
     private String error;
@@ -69,6 +74,13 @@ public final class LomkaConfigScreen extends Screen {
         /*return new TranslatableComponent(key);*/
         //?}
     }
+    private static Component tr(String key, Object arg) {
+        //? if >=1.19 {
+        return Component.translatable(key, arg);
+        //?} else {
+        /*return new TranslatableComponent(key, arg);*/
+        //?}
+    }
     private static Button button(int x, int y, int width, Component label, Button.OnPress action) {
         //? if >=1.19.3 {
         return Button.builder(label, action).bounds(x, y, width, 20).build();
@@ -76,11 +88,11 @@ public final class LomkaConfigScreen extends Screen {
         /*return new Button(x, y, width, 20, label, action);*/
         //?}
     }
-    private void add(Button button) {
+    private void add(AbstractWidget widget) {
         //? if >=1.17 {
-        addRenderableWidget(button);
+        addRenderableWidget(widget);
         //?} else {
-        /*addButton(button);*/
+        /*addButton(widget);*/
         //?}
     }
     private void back() {
@@ -91,53 +103,103 @@ public final class LomkaConfigScreen extends Screen {
         //?}
     }
     private static final int SWITCH_W = 52;
-    private static final int SWITCH_GAP = 10;
+    private static final int BADGE_W = 14;
+    private static final int SWITCH_GAP = 6;
     private int panelWidth() { return Math.min(680, width - 32); }
     private int left() { return (width - panelWidth()) / 2; }
     /* The toggle sits flush against the label instead of on a far-right column: a switch next to
        the right edge reads as belonging to the panel, not to the row it shares. */
     private int switchX() { return left() + 6; }
-    private int labelFrom() { return switchX() + SWITCH_W + SWITCH_GAP; }
+    private int badgeX() { return switchX() + SWITCH_W + 4; }
+    private int labelFrom() { return switchX() + SWITCH_W + BADGE_W + SWITCH_GAP; }
     private int labelRoom() { return Math.max(0, barX() - 8 - labelFrom()); }
-    /* An area heading is left-aligned and pushed in by the same gutter as the patch names, so the
-       group and its patches share one edge instead of the heading floating over the toggle column. */
-    private int headerX() { return labelFrom(); }
-    private int headerColor() { return 0xffc8c8c8; }
     private int barX() { return left() + panelWidth() - 6; }
     private int trackHeight() { return switches.length * 24; }
-    private String help(String key) { return tr(LomkaMixinConfig.tooltipKey(key)).getString(); }
+    private String label(String key) {
+        String translation = LomkaMixinConfig.nameKey(key);
+        String label = tr(translation).getString();
+        return label.equals(translation) ? config.label(key) : label;
+    }
+    private String help(String key) {
+        String text = tr(LomkaMixinConfig.tooltipKey(key)).getString();
+        String reason = config == null ? null : config.lockReason(key);
+        if (reason != null) {
+            text = text + "\n\n" + tr("lomka.config.locked", reason).getString();
+        } else {
+            String warning = config == null ? null : config.warningReason(key);
+            if (warning != null) {
+                text = text + "\n\n" + tr("lomka.config.warning", warning).getString();
+            }
+        }
+        return text + "\n\n" + key;
+    }
+
+    private String description(String key) {
+        String translation = LomkaMixinConfig.tooltipKey(key);
+        String text = tr(translation).getString();
+        return text.equals(translation) ? "" : text;
+    }
+    private boolean matchesSearch(String key, String needle) {
+        if (needle.isEmpty()) return true;
+        if (label(key).toLowerCase(Locale.ROOT).contains(needle)) return true;
+        return description(key).toLowerCase(Locale.ROOT).contains(needle);
+    }
+    private void applySearch() {
+        String needle = searchQuery.trim().toLowerCase(Locale.ROOT);
+        list.filter(needle.isEmpty() ? null : key -> matchesSearch(key, needle));
+        refresh();
+    }
 
     @Override protected void init() {
         dragging = false;
+        searchBox = new EditBox(font, left(), 32, panelWidth(), 18, tr("lomka.config.search"));
+        searchBox.setMaxLength(128);
+        //? if >=1.19.3 {
+        searchBox.setHint(tr("lomka.config.search").copy().withStyle(ChatFormatting.GRAY));
+        //?}
+        searchBox.setValue(searchQuery);
+        searchBox.setResponder(q -> {
+            if (!q.equals(searchQuery)) {
+                searchQuery = q;
+                applySearch();
+            }
+        });
+        add(searchBox);
         int count = Math.max(1, (height - TOP - 60) / 24);
         list.resize(count);
         switches = new Button[count];
         for (int i = 0; i < count; i++) {
             final int slot = i;
             switches[i] = button(switchX(), TOP + i * 24, SWITCH_W, text(""), b -> {
-                LomkaConfigList.Row row = list.row(slot);
-                if (row != null && row.key != null) { config.toggle(row.key); refresh(); }
+                String key = list.row(slot);
+                if (key != null) { config.toggle(key); refresh(); }
             });
             add(switches[i]);
         }
-        reset = button(width / 2 - 155, height - 28, 150, tr("lomka.config.defaults"), b -> {
+        reset = button(width / 2 - 115, height - 28, 110, tr("lomka.config.defaults"), b -> {
             if (error != null) { back(); return; }
             if (config != null) { config.reset(); refresh(); }
         });
         add(reset);
-        add(button(width / 2 + 5, height - 28, 150, tr("lomka.config.done"), b -> onClose()));
+        add(button(width / 2 + 5, height - 28, 110, tr("lomka.config.done"), b -> onClose()));
         refresh();
     }
     private void refresh() {
         for (int i = 0; i < switches.length; i++) {
-            LomkaConfigList.Row row = list.row(i);
-            switches[i].visible = row != null && row.key != null;
+            String key = list.row(i);
+            //? if >=26.4 {
+            /*switches[i].setVisible(key != null);
+            if (switches[i].isVisible()) {*/
+            //?} else {
+            switches[i].visible = key != null;
             if (switches[i].visible) {
-                boolean enabled = config.enabled(row.key);
+            //?}
+                boolean enabled = config.enabled(key);
                 switches[i].setMessage(tr(enabled ? "lomka.config.on" : "lomka.config.off").copy()
                         .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED));
+                switches[i].active = config == null || !config.locked(key);
                 //? if >=1.19.3 {
-                switches[i].setTooltip(Tooltip.create(tr(LomkaMixinConfig.tooltipKey(row.key))));
+                switches[i].setTooltip(Tooltip.create(text(help(key))));
                 //?}
             }
         }
@@ -192,21 +254,30 @@ public final class LomkaConfigScreen extends Screen {
     }
     *///?}
 //? if >=26.1 {
-/*    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+/*    //? if >=26.4 {
+    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+    //?} else {
+    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
+    //?}
         graphics.centeredText(font, title.getString(), width / 2, 10, 0xffffffff);
         graphics.fill(0, 28, width, 29, 0xff606060);
         graphics.fill(0, height - 60, width, height - 59, 0xff606060);
         for (int i = 0; i < switches.length; i++) {
-            LomkaConfigList.Row row = list.row(i);
-            if (row == null) break;
+            String key = list.row(i);
+            if (key == null) break;
             int y = TOP + i * 24 + 6;
-            if (row.key == null) {
-                graphics.text(font, tr("lomka.config." + row.category), headerX(), y, headerColor());
-            } else {
-                String label = font.plainSubstrByWidth(config.label(row.key), labelRoom());
-                graphics.text(font, label, headerX(), y, 0xffffffff);
+            if (config != null && config.locked(key)) {
+                graphics.text(font, "!", badgeX(), y, 0xffff5555);
+            } else if (config != null && config.warningReason(key) != null) {
+                graphics.text(font, "!", badgeX(), y, 0xffffcc00);
             }
+            String label = font.plainSubstrByWidth(label(key), labelRoom());
+            graphics.text(font, label, labelFrom(), y, 0xffffffff);
+        }
+        if (list.size() == 0) {
+            graphics.centeredText(font, tr("lomka.config.search.empty").getString(), width / 2, TOP + 16, 0xffa0a0a0);
         }
         if (list.maxFirst() > 0) {
             int thumbY = TOP + list.thumbOffset(trackHeight());
@@ -229,15 +300,19 @@ public final class LomkaConfigScreen extends Screen {
         graphics.fill(0, 28, width, 29, 0xff606060);
         graphics.fill(0, height - 60, width, height - 59, 0xff606060);
         for (int i = 0; i < switches.length; i++) {
-            LomkaConfigList.Row row = list.row(i);
-            if (row == null) break;
+            String key = list.row(i);
+            if (key == null) break;
             int y = TOP + i * 24 + 6;
-            if (row.key == null) {
-                graphics.drawString(font, tr("lomka.config." + row.category), headerX(), y, headerColor());
-            } else {
-                String label = font.plainSubstrByWidth(config.label(row.key), labelRoom());
-                graphics.drawString(font, label, headerX(), y, 0xffffffff);
+            if (config != null && config.locked(key)) {
+                graphics.drawString(font, "!", badgeX(), y, 0xffff5555);
+            } else if (config != null && config.warningReason(key) != null) {
+                graphics.drawString(font, "!", badgeX(), y, 0xffffcc00);
             }
+            String label = font.plainSubstrByWidth(label(key), labelRoom());
+            graphics.drawString(font, label, labelFrom(), y, 0xffffffff);
+        }
+        if (list.size() == 0) {
+            graphics.drawCenteredString(font, tr("lomka.config.search.empty").getString(), width / 2, TOP + 16, 0xffa0a0a0);
         }
         if (list.maxFirst() > 0) {
             int thumbY = TOP + list.thumbOffset(trackHeight());
@@ -256,15 +331,19 @@ public final class LomkaConfigScreen extends Screen {
         fill(graphics, 0, 28, width, 29, 0xff606060);
         fill(graphics, 0, height - 60, width, height - 59, 0xff606060);
         for (int i = 0; i < switches.length; i++) {
-            LomkaConfigList.Row row = list.row(i);
-            if (row == null) break;
+            String key = list.row(i);
+            if (key == null) break;
             int y = TOP + i * 24 + 6;
-            if (row.key == null) {
-                drawString(graphics, font, tr("lomka.config." + row.category), headerX(), y, headerColor());
-            } else {
-                String label = font.plainSubstrByWidth(config.label(row.key), labelRoom());
-                drawString(graphics, font, label, headerX(), y, 0xffffffff);
+            if (config != null && config.locked(key)) {
+                drawString(graphics, font, "!", badgeX(), y, 0xffff5555);
+            } else if (config != null && config.warningReason(key) != null) {
+                drawString(graphics, font, "!", badgeX(), y, 0xffffcc00);
             }
+            String label = font.plainSubstrByWidth(label(key), labelRoom());
+            drawString(graphics, font, label, labelFrom(), y, 0xffffffff);
+        }
+        if (list.size() == 0) {
+            drawCenteredString(graphics, font, tr("lomka.config.search.empty").getString(), width / 2, TOP + 16, 0xffa0a0a0);
         }
         if (list.maxFirst() > 0) {
             int thumbY = TOP + list.thumbOffset(trackHeight());
@@ -275,11 +354,11 @@ public final class LomkaConfigScreen extends Screen {
             drawCenteredString(graphics, font, tr(error != null ? "lomka.config.error" : "lomka.config.restart").getString(), width / 2, height - 49, 0xffffff80);
         }
         //? if <1.19.3 {
-        if (mouseX >= switchX() && mouseX < switchX() + SWITCH_W) {
+        if (mouseX >= switchX() && mouseX < switchX() + SWITCH_W + BADGE_W) {
             for (int i = 0; i < switches.length; i++) {
-                LomkaConfigList.Row row = list.row(i);
-                if (row != null && row.key != null && mouseY >= TOP + i * 24 && mouseY < TOP + i * 24 + 20) {
-                    renderTooltip(graphics, font.split(text(help(row.key)), Math.min(280, width - 24)), mouseX, mouseY);
+                String key = list.row(i);
+                if (key != null && mouseY >= TOP + i * 24 && mouseY < TOP + i * 24 + 20) {
+                    renderTooltip(graphics, font.split(text(help(key)), Math.min(280, width - 24)), mouseX, mouseY);
                 }
             }
         }

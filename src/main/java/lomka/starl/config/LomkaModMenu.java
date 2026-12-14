@@ -25,7 +25,7 @@ import com.terraformersmc.modmenu.api.ModMenuApi;
 
 /** Optional entry point, loaded only when Mod Menu requests it. */
 public final class LomkaModMenu implements ModMenuApi {
-    
+
     @Override public ConfigScreenFactory<?> getModConfigScreenFactory() {
         return LomkaConfigScreen::new;
     }

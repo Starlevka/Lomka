@@ -21,24 +21,31 @@ package lomka.starl.config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Loader-neutral rows and bounded scrolling for the mixin option list. */
 public final class LomkaConfigList {
-    public static final class Row {
-        public final String key;
-        public final String category;
-        private Row(String key, String category) { this.key = key; this.category = category; }
-    }
-    private final List<Row> rows = new ArrayList<Row>();
+    private final List<String> allRows = new ArrayList<String>();
+    private final List<String> rows = new ArrayList<String>();
     private int first, visible = 1;
+
     public LomkaConfigList(LomkaMixinConfig config) {
         if (config == null) return;
-        for (String area : LomkaMixinConfig.CATEGORIES) {
-            List<String> entries = config.entries("", area);
-            if (entries.isEmpty()) continue;
-            rows.add(new Row(null, area));
-            for (String key : entries) rows.add(new Row(key, null));
+        // Keep the packaged mixin order, independent of translated labels.
+        allRows.addAll(config.entries(""));
+        rows.addAll(allRows);
+    }
+    public void filter(Predicate<String> predicate) {
+        rows.clear();
+        if (predicate == null) {
+            rows.addAll(allRows);
+        } else {
+            for (String key : allRows) {
+                if (predicate.test(key)) rows.add(key);
+            }
         }
+        first = 0;
+        scroll(0);
     }
     public void resize(int count) { visible = Math.max(1, count); scroll(0); }
     public void scroll(int delta) { first = (int) Math.max(0L, Math.min((long) first + delta, maxFirst())); }
@@ -48,7 +55,7 @@ public final class LomkaConfigList {
     public int first() { return first; }
     public int size() { return rows.size(); }
     public int maxFirst() { return Math.max(0, rows.size() - visible); }
-    public Row row(int slot) {
+    public String row(int slot) {
         int at = first + slot;
         return at >= 0 && at < rows.size() ? rows.get(at) : null;
     }
