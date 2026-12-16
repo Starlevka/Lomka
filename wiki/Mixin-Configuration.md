@@ -1,6 +1,6 @@
 # Mixin Configuration
 
-Lomka reads mixin overrides from `config/lomka-mixins.properties` on startup (or via the Mod Menu config screen on the client). Changes take effect after restarting Minecraft.
+Lomka reads mixin overrides from `config/lomka-mixins.properties` on startup, or through the client settings screen (**Mods → Lomka → Configure** via Mod Menu on Fabric, or the built-in mod list on Forge/NeoForge). The screen includes search, default reset, and conflict indicators; changes take effect after restarting Minecraft.
 
 ---
 
@@ -17,7 +17,7 @@ render.gpu.vulkan=false
 You can also override an individual mixin class using its canonical name (e.g. `math.fast_util.MthM=false`). The `lomka.starl.mixins.` prefix is optional and automatically stripped.
 
 - **Defaults**: All features are enabled by default.
-- **No dependency groups**: Each feature folder is independent — disabling one folder does not force-disable unrelated mixins.
+- **No dependency groups**: Each feature folder is independent, so disabling one folder does not force-disable unrelated mixins.
 
 ---
 
@@ -35,9 +35,9 @@ You can also override an individual mixin class using its canonical name (e.g. `
 | `alloc.pose_stack.decal_inverse` | Reuses the inverse normal matrix in decal rendering. |
 | `alloc.render.submit_pools` | Reuses pooled render queue and submit collections across frames. |
 | `alloc.render.gui_state` | Recycles `GuiRenderState` nodes and lists across frames, reuses `TextureSetup` instances with cached `hashCode`, and replaces `GuiRenderer` element sort comparator with a non-boxing primitive comparator (`1.21.6+`). |
-| `alloc.render.item_transform` | Caches rotation quaternions on `ItemTransform` (`1.20+`) and reuses scratch `Vector3f`/`PoseStack.Pose` in `ItemStackRenderState#visitExtents` (`1.21.6+`). |
-| `alloc.render.player_camera` | Reduces temporary objects when positioning the player camera and held item. |
-| `alloc.render.player_camera.fluid` | Reuses mutable coordinates for camera fluid checks. |
+| `alloc.render.item_transform` | Caches precomputed rotation quaternions on `ItemTransform` and skips zero-angle rotations (`1.20+`). |
+| `alloc.render.player_camera` | Reuses the camera rotation quaternion in `GameRenderer` (`1.21.9–26.0`) and pools `ItemStackRenderState` instances in `ItemInHandRenderer` (`1.21.11–26.2`). |
+| `alloc.render.player_camera.fluid` | Reuses mutable coordinates for camera fluid checks (`1.19–26.3`). |
 | `alloc.render.display_entity` | Reuses transform matrices in display entity rendering. |
 | `alloc.search_tree` | Compact search index preserving vanilla suffix order with lower memory overhead. |
 
@@ -54,7 +54,7 @@ You can also override an individual mixin class using its canonical name (e.g. `
 | :--- | :--- |
 | `math.fast_util` | Fast math, ARGB color packing, and lightmap coordinate utilities. |
 | `math.fast_geom` | Fast `Vec3i`, `Direction`, `AxisCycle`, and `AABB` bounds/arithmetic helpers. |
-| `math.fast_world` | Fast `BlockPos`, `Cursor3D`, and `SectionPos` coordinate helpers. |
+| `math.fast_world` | Direct stepped `Iterator` in `BlockPos.betweenClosed`, plus fast `Cursor3D` and `SectionPos` coordinate helpers. |
 | `math.section_iteration` | Fast `ChunkPos` iteration without extra allocations. |
 | `math.random` | Fast random generation and shuffled direction/weighted-list helpers. |
 | `math.pose_matrix` | Reuses `PoseStack` matrices and normals without extra copies. |
@@ -136,15 +136,15 @@ You can also override an individual mixin class using its canonical name (e.g. `
 | `render.gpu.dynamic_uniforms` | Deduplicates uniform writes and reuses `GpuBufferSlice` instances. |
 | `render.gpu.opengl` | OpenGL command encoder, blit `glGetError()` skip, texture, VAO, and framebuffer cache optimizations. |
 | `render.gpu.fences` | Epoch-based OpenGL fence timeline batching `MappableRingBuffer` syncs to one `glFenceSync` per frame (`1.21.6–26.1`). |
-| `render.gpu.vulkan` | Vulkan destruction queue, command encoder, and render pass optimizations. |
+| `render.gpu.vulkan` | Vulkan destruction queue (`26.2+`), command encoder, and render pass optimizations (`26.2–26.3`). |
 
 ### `client_tick.*`, `util.*`, `bugfix.*`
 | Key | Description |
 | :--- | :--- |
-| `client_tick.game_loop` | Client frame-loop and tick overhead reductions. |
+| `client_tick.game_loop` | Removes `Thread.yield()` at the end of the client frame loop (`<26.1`). |
 | `util.misc` | General utility fast paths (`Util`). |
-| `bugfix.block_face_cull` | Fixes vanilla bitmask bug in multipart model face culling cache. |
-| `bugfix.deque_remove` | Fixes head index wrapping in `ArrayListDeque#remove(0)`. |
+| `bugfix.block_face_cull` | Fixes vanilla bitmask bug in multipart model face culling cache (`1.21.6–26.0`). |
+| `bugfix.deque_remove` | Fixes head index wrapping in `ArrayListDeque#remove(0)` (`1.21+`). |
 
 ### `thirdparty.*` — Attributed Third-Party Optimizations
 | Key | Description |
