@@ -1,7 +1,7 @@
 # Mixin Configuration (legacy)
 
 This page documents the **legacy** patches for **Minecraft 1.7.10, 1.8.9 and 1.12.2**, on **Forge** and on **Ornithe**.
-For Minecraft 1.16.5 - 26.3 see
+For Minecraft 1.16.5 - 26.4 see
 [Mixin Configuration](https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration).
 
 The resource-pack regex specialization is modern-only (1.19.2+). Legacy Forge and
