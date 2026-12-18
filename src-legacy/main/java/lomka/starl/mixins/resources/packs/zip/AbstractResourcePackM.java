@@ -172,5 +172,4 @@ public abstract class AbstractResourcePackM {
 		return "assets/" + location.getResourceDomain() + "/" + location.getResourcePath();
 //$ end
 	}
-	}
 }
