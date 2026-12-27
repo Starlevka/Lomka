@@ -1,20 +1,10 @@
 public net.minecraft.core.SectionPos <init>(III)V
 
-#? if >=1.18 {
 #? if >=26.1 {
-public net.minecraft.client.resources.model.geometry.QuadCollection <init>(Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
 public net.minecraft.client.resources.model.geometry.QuadCollection$Builder createFromSublists(Ljava/util/List;IIIIIII)Lnet/minecraft/client/resources/model/geometry/QuadCollection;
 #?} else if >=1.21.6 {
-public net.minecraft.client.resources.model.QuadCollection <init>(Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
 public net.minecraft.client.resources.model.QuadCollection$Builder createFromSublists(Ljava/util/List;IIIIIII)Lnet/minecraft/client/resources/model/QuadCollection;
 #?}
-#? }
-
-#? if >=1.18 {
-public net.minecraft.world.phys.shapes.IndexMerger
-public net.minecraft.world.phys.shapes.IndexMerger$IndexConsumer
-public net.minecraft.world.phys.shapes.IndexMerger size()I
-public net.minecraft.world.phys.shapes.IndexMerger forMergedIndexes(Lnet/minecraft/world/phys/shapes/IndexMerger$IndexConsumer;)Z
 
 #? if <1.21 {
 public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache
@@ -25,34 +15,12 @@ public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache
 public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase cache # Lnet/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache;
 public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache collisionShape # Lnet/minecraft/world/phys/shapes/VoxelShape;
 #?}
-#? } else {
-public net.minecraft.world.phys.shapes.IndexMerger
-public net.minecraft.world.phys.shapes.IndexMerger$IndexConsumer
-public net.minecraft.world.phys.shapes.IndexMerger getList()Lit/unimi/dsi/fastutil/doubles/DoubleList;
-public net.minecraft.world.phys.shapes.IndexMerger forMergedIndexes(Lnet/minecraft/world/phys/shapes/IndexMerger$IndexConsumer;)Z
-
-#? if <1.21 {
-public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache
-public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase f_60593_ # cache
-public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache f_60842_ # collisionShape
-#?} else {
-public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache
-public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase cache # Lnet/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache;
-public net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase$Cache collisionShape # Lnet/minecraft/world/phys/shapes/VoxelShape;
-#?}
-#? }
 
 #? if >=1.18.2 {
 public net.minecraft.world.level.chunk.PalettedContainer$Data
 #? }
-#? if >=1.18.2 && <1.21.9 {
-public net.minecraft.world.level.chunk.PalettedContainer$Configuration
-#? }
 
 #? if >=1.19 {
-public net.minecraft.client.Camera$NearPlane
-public net.minecraft.client.Camera$NearPlane <init>(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V
-
 #? if <1.21 {
 public net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus f_190089_ # seedLo
 public net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus f_190090_ # seedHi
@@ -66,9 +34,6 @@ public net.minecraft.server.packs.resources.FallbackResourceManager$PackEntry fi
 public net.minecraft.server.packs.resources.FallbackResourceManager$PackEntry resources()Lnet/minecraft/server/packs/PackResources;
 #? }
 
-#? if >=1.19.3 && <1.21.5 {
-public com.mojang.blaze3d.vertex.PoseStack$Pose <init>(Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;)V
-#?}
 #? if >=1.21 {
 public com.mojang.blaze3d.vertex.PoseStack$Pose trustedNormals # Z
 #?}
@@ -107,9 +72,27 @@ public com.mojang.blaze3d.opengl.DirectStateAccess$Core flushMappedBufferRange(I
 public com.mojang.blaze3d.opengl.DirectStateAccess$Emulated flushMappedBufferRange(III)V
 #?}
 
-#? if >=26.2 && <26.3 {
-public com.mojang.blaze3d.vulkan.VulkanRenderPass$TextureViewAndSampler
+#? if >=1.21.11 {
+public net.minecraft.client.renderer.texture.SpriteContents$AnimatedTexture
+public net.minecraft.client.renderer.texture.SpriteContents$AnimatedTexture frames # Ljava/util/List;
+public net.minecraft.client.renderer.texture.SpriteContents$AnimatedTexture interpolateFrames # Z
+public net.minecraft.client.renderer.texture.SpriteContents$FrameInfo
+public net.minecraft.client.renderer.texture.SpriteContents$FrameInfo index()I
+public net.minecraft.client.renderer.texture.SpriteContents$FrameInfo time()I
 #?}
+
+#? if >=1.18.2 && <1.21.4 {
+public net.minecraft.client.renderer.block.model.ItemOverrides$BakedOverride
+public net.minecraft.client.renderer.block.model.ItemOverrides$PropertyMatcher
+#? if <1.21 {
+public net.minecraft.client.renderer.block.model.ItemOverrides$BakedOverride f_173480_ # matchers
+public net.minecraft.client.renderer.block.model.ItemOverrides$BakedOverride f_173481_ # model
+#?} else {
+public net.minecraft.client.renderer.block.model.ItemOverrides$BakedOverride matchers # [Lnet/minecraft/client/renderer/block/model/ItemOverrides$PropertyMatcher;
+public net.minecraft.client.renderer.block.model.ItemOverrides$BakedOverride model # Lnet/minecraft/client/resources/model/BakedModel;
+#?}
+#?}
+
 #? if >=26.4 {
 public com.mojang.renderpearl.backend.opengl.GlBuffer
 public com.mojang.renderpearl.backend.opengl.GlBuffer$Direct

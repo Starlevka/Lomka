@@ -62,17 +62,23 @@ the packaged `lomka.mixins.json` without Gson.
 | Key | Description | Forge | Ornithe |
 |---|---|---|---|
 | `ai.pathing.walk_node` | Reuses mutable block positions during mob walk-node pathfinding (`WalkNodeProcessorM` / `WalkNodeEvaluatorM`). | 1.12.2 | 1.12.2 |
+| `bugfix.region_cache` | Replaces the flush-all-at-256 `HashMap` in `RegionFileCache` / `RegionIo` with an access-order `LinkedHashMap` evicting only the least recently used `.mca` file (`RegionFileCacheM` / `RegionIoM`). | all | all |
+| `bugfix.target_leak` | Clears stale target/entity references on world unload in `Minecraft`, `EntityRenderer`/`GameRenderer`, `RenderManager`/`EntityRenderDispatcher`, and `TileEntityRendererDispatcher`/`BlockEntityRenderDispatcher`. | all | all |
+| `bugfix.world_remove` | Skips empty `List#removeAll` calls in `World#updateEntities` / `tickEntities` and wraps batches of 16+ entries in a `HashSet` (`WorldM`). | all | all |
 | `client_tick.game_loop` | Removes `Thread.yield()` at the end of `runGameLoop`. | all | all |
 | `collections.id_maps` | Lemire multiply-shift hashing, hoisted probing, and compact `byId` sizing (`IntIdentityHashBiMapM` / `CrudeIncrementalIntIdentityHashMapM`). | 1.12.2 | 1.12.2 |
 | `render.culling.graph` | Primitive `int[4096]` BFS queue and 6-bit direction mask in chunk visibility flood-fill (`VisGraphM` / `ChunkOcclusionGraphM`). | 1.12.2 | 1.8.9, 1.12.2 |
+| `render.entity_maps` | Replaces `RenderManager#entityRenderMap` with `IdentityHashMap` for `Class` keys (`RenderManagerM`). | all | — |
 | `render.lighting.block_tint` | Averages 3x3 biome grass, foliage, and water colors with direct stepping and a single stack-local mutable position (`BiomeColorHelperM` / `BiomeColorsM`). | 1.8.9, 1.12.2 | 1.8.9, 1.12.2 |
-| `render.model.baking` | `FaceBakery` dominant component calculation without extra allocations. | 1.8.9, 1.12.2 | 1.8.9, 1.12.2 |
+| `render.model.baking` | `FaceBakery` dominant component calculation without extra allocations, deriving vertex stride from `data.length / 4` (Forge) for extended shader formats. | 1.8.9, 1.12.2 | 1.8.9, 1.12.2 |
+| `render.model.overrides` | Compiles `ItemOverrideList`/`ItemOverrides` into dominance-pruned binary search (single property), bounded 256-slot cache (large multi-property), and lazy flat evaluation (`ItemOverrideListM`/`ItemOverridesM`, `ItemOverrideA`). | 1.12.2 | 1.12.2 |
+| `render.model_maps` | Mirrors `BlockModelShapes#bakedModelStore` / `BlockModelShaper#bakedModels` into a flat array indexed by dense per-state IDs (`BlockModelShapesM`/`BlockModelShaperM`, `BlockStateIdM`). | 1.8.9, 1.12.2 | 1.8.9, 1.12.2 |
 | `resources.language` | Skips regex work for plain translations while reading language files (`LocaleM`). | all | all |
 | `resources.packs.fallback` | Reuses one metadata identifier per request across pack probes. | 1.12.2 | all |
-| `resources.packs.zip` | Caches `pack.mcmeta` per pack and builds archive paths without `String.format` (`AbstractResourcePackM`). | all | — |
+| `resources.packs.zip` | Caches `pack.mcmeta` per pack and builds archive paths without `String.format` (`AbstractResourcePackM` / `CustomResourcePackM`). | all | all |
 | `alloc.search_tree` | Builds and stores compact search index lists (`SuffixArrayM`, `1.12.2`). | 1.12.2 | 1.12.2 |
 | `alloc.nbt.bulk_read` | Bulk-reads `int[]` (`1.7.10`/`1.8.9`/`1.12.2`) and `long[]` (`1.12.2`) NBT arrays via 8 KB scratch buffer. | 1.8.9, 1.12.2 | all (`int[]`), 1.12.2 (`long[]`) |
-| `math.fast_geom` | Raytrace `AxisAlignedBB` / `Box` without per-plane `Vec3` allocations; `EnumFacing` lookup tables (Forge `1.8.9`, `1.12.2`). | all | all |
+| `math.fast_geom` | Raytrace `AxisAlignedBB` / `Box` without per-plane `Vec3` allocations; `EnumFacing` / `Direction` lookup tables (`1.8.9`, `1.12.2`). | all | all |
 | `math.fast_util` | Bitwise `smallestEncompassingPowerOfTwo`, `log2`, `log2DeBruijn` (`1.12.2`), `roundUp` and `wrapDegrees`. | all | all |
 | `math.fast_world` | Direct `Iterator` implementations for `BlockPos` region iteration without Guava `AbstractIterator` state machines or bound allocations (`BlockPosM`). | 1.8.9, 1.12.2 | 1.8.9, 1.12.2 |
 | `network.byte_buf` | O(1) leading-zero table for `getVarIntSize` and single-byte fast path in `readVarLong` (`PacketBufferM` / `PacketByteBufM`). | all (`VarInt`), 1.8.9/1.12.2 (`VarLong`) | all (`VarInt`), 1.8.9/1.12.2 (`VarLong`) |
@@ -87,7 +93,9 @@ the packaged `lomka.mixins.json` without Gson.
 
 Non-mixin classes live under `lomka.starl.common.*` (outside `lomka.starl.mixins.*`):
 
-- `lomka.starl.common.math.fast_geom.EnumFacingTables` (Forge) — lookup tables used by `EnumFacingM`.
+- `lomka.starl.common.math.fast_geom.EnumFacingTables` (Forge) / `DirectionTables` (Ornithe) — lookup tables used by `EnumFacingM` / `DirectionM`.
+- `lomka.starl.common.render.model.IStateModelId` — duck interface used by `BlockModelShapesM` / `BlockModelShaperM` and `BlockStateIdM` (`1.8.9`, `1.12.2`).
+- `lomka.starl.common.render.model.CompiledItemOverrides` — compiled override table used by `ItemOverrideListM` / `ItemOverridesM` (`1.12.2`).
 - `lomka.starl.common.alloc.nbt.NbtBulkReader` — thread-local 8 KB scratch and thresholds shared by NBT bulk readers.
 - `lomka.starl.common.alloc.search_tree.PackedIntList`, `AdaptiveIntList` and `TerminatedPackedIntList` — compact views used by `SuffixArrayM` (`1.12.2`).
 

@@ -3,6 +3,20 @@
 Release notes for the legacy builds: Minecraft **1.7.10**, **1.8.9** and **1.12.2**, on **Forge**
 and on **Ornithe**. The modern variants (1.16.5 - 26.4) are tracked in [CHANGELOG.md](CHANGELOG.md).
 
+## [1.1.0] - 2026-12-28
+
+### New
+
+- Added `bugfix.region_cache` (`RegionFileCacheM` / `RegionIoM`), `bugfix.target_leak` (`MinecraftM`, `EntityRendererA` / `GameRendererA`, `RenderManagerM` / `EntityRenderDispatcherM`, `TileEntityRendererDispatcherM` / `BlockEntityRenderDispatcherM`), and `bugfix.world_remove` (`WorldM`).
+- Added `render.entity_maps` (`RenderManagerM`, Forge), `render.model.overrides` (`ItemOverrideListM` / `ItemOverridesM`, `ItemOverrideA`, `1.12.2`), `render.model_maps` (`BlockModelShapesM` / `BlockModelShaperM`, `BlockStateIdM`, `1.8.9`/`1.12.2`), `resources.packs.zip` (`CustomResourcePackM`, Ornithe), and `math.fast_geom.DirectionM` (Ornithe).
+
+### Bug fixes
+
+- Updated `FaceBakeryM.getFacingFromVertexData` (Forge) to derive vertex stride from `data.length / 4` for OptiFine's extended shader vertex formats.
+- Caught `IOException` unconditionally around `eldest.close()` in `RegionFileCacheM` so Forge `1.7.10` compiles cleanly.
+- Marked `bugfix/target_leak/` as client-only in `gradle/preprocess.gradle`.
+- Updated in-game `menu.properties` entries for the new legacy and Ornithe feature keys.
+
 ## [1.0.0] - 2026-12-14
 
 ### New

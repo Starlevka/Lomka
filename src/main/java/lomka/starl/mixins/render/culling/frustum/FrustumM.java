@@ -19,14 +19,9 @@
 
 package lomka.starl.mixins.render.culling.frustum;
 
-//? if >=1.21.4 {
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-//?}
 import lomka.starl.common.render.frustum.IFrustum;
 import lomka.starl.common.render.frustum.NativeFrustum;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.world.phys.AABB;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -40,8 +35,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Direct plane-copy frustum initialization, fast AABB intersection testing,
- * and bounded adaptive-step camera cube inclusion.
+ * Direct plane-copy frustum initialization and bounded adaptive-step camera cube inclusion.
  */
 @Mixin(value = Frustum.class, priority = 999)
 public abstract class FrustumM implements IFrustum {
@@ -97,35 +91,6 @@ public abstract class FrustumM implements IFrustum {
         this.matrix.set(state.lomka$matrix());
         this.camX = source.getCamX(); this.camY = source.getCamY(); this.camZ = source.getCamZ();
         this.viewVector = state.lomka$viewVector();
-    }*/
-    //?}
-
-    //? if >=1.21.4 {
-    @WrapOperation(
-        method = "isVisible",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/culling/Frustum;cubeInFrustum(DDDDDD)I")
-    )
-    private int lomka$fastBoxTest(
-        Frustum instance, double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
-        Operation<Integer> original
-    ) {
-        return this.intersection.testAab(
-            (float) (minX - this.camX), (float) (minY - this.camY), (float) (minZ - this.camZ),
-            (float) (maxX - this.camX), (float) (maxY - this.camY), (float) (maxZ - this.camZ)
-        ) ? FrustumIntersection.INTERSECT : FrustumIntersection.OUTSIDE;
-    }
-    //?}
-
-    /**
-     * @author Starlev
-     * @reason Fast AABB intersection test avoiding cube plane-index resolution.
-     */
-    //? if <1.21.4 {
-    /*@Overwrite
-    public boolean isVisible(AABB box) {
-        return this.intersection.testAab(
-            (float)(box.minX - this.camX), (float)(box.minY - this.camY), (float)(box.minZ - this.camZ),
-            (float)(box.maxX - this.camX), (float)(box.maxY - this.camY), (float)(box.maxZ - this.camZ));
     }*/
     //?}
 

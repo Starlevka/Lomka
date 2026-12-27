@@ -19,16 +19,11 @@
 
 package lomka.starl.mixins.world.entity;
 
-import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 /*? if <26.1 { */
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 /*?} */
 import java.util.Set;
-/*? if <1.18.2 { */
-/*import java.util.List;
-*//*?} */
-import java.util.stream.Stream;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,20 +36,14 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 /*?} */
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Compacts per-entity collection allocations ({@code movementThisTick}, {@code tags},
- * {@code fluidOnEyes}, {@code fluidHeight}) and short-circuits empty passenger streams.
+ * {@code fluidOnEyes}, {@code fluidHeight}).
  */
 @Mixin(Entity.class)
 public abstract class EntityM {
 
-    /*? if >=1.18.2 { */
-    @Shadow private ImmutableList<Entity> passengers;
-    /*?} else { */
-    /*@Shadow private List<Entity> passengers;
-    *//*?} */
     @Shadow @Final @Mutable private Set<String> tags;
     /*? if >=1.18.2 && <26.1 { */
     @SuppressWarnings("rawtypes")
@@ -76,20 +65,4 @@ public abstract class EntityM {
         this.fluidOnEyes = new ReferenceArraySet(0);
         /*?} */
     }
-
-    @Inject(method = "getSelfAndPassengers", at = @At("HEAD"), cancellable = true)
-    private void lomka$fastEmptySelfAndPassengers(CallbackInfoReturnable<Stream<Entity>> cir) {
-        if (this.passengers.isEmpty()) {
-            cir.setReturnValue(Stream.of((Entity) (Object) this));
-        }
-    }
-
-    /*? if >=1.21 { */
-    @Inject(method = "getIndirectPassengersStream", at = @At("HEAD"), cancellable = true)
-    private void lomka$fastEmptyIndirectPassengers(CallbackInfoReturnable<Stream<Entity>> cir) {
-        if (this.passengers.isEmpty()) {
-            cir.setReturnValue(Stream.empty());
-        }
-    }
-    /*?} */
 }

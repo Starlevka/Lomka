@@ -57,6 +57,9 @@ public abstract class StyleM {
         int h = this.lomka$hashCode;
         if (h == 0) {
             h = 31 + Objects.hashCode(this.color);
+            //? if >=1.21.4 {
+            h = 31 * h + Objects.hashCode(this.shadowColor);
+            //?}
             h = 31 * h + Objects.hashCode(this.bold);
             h = 31 * h + Objects.hashCode(this.italic);
             h = 31 * h + Objects.hashCode(this.underlined);
@@ -65,9 +68,6 @@ public abstract class StyleM {
             h = 31 * h + Objects.hashCode(this.clickEvent);
             h = 31 * h + Objects.hashCode(this.hoverEvent);
             h = 31 * h + Objects.hashCode(this.insertion);
-            //? if >=1.21.4 {
-            h = 31 * h + Objects.hashCode(this.shadowColor);
-            //?}
             if (h == 0) h = 1;
             this.lomka$hashCode = h;
         }

@@ -89,6 +89,9 @@ public abstract class SubmitNodeCollectionM implements ISubmitNodePools {
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;copy()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;")
     )
     private PoseStack.Pose lomka$modelPose(PoseStack.Pose source, Operation<PoseStack.Pose> original) {
+        if (RenderSnapshotPool.DELEGATE_SUBMIT_MODEL) {
+            return original.call(source);
+        }
         return this.lomka$acquirePose(source);
     }
 
