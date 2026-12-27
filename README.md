@@ -156,3 +156,4 @@ Also, optimizations adapted from other mods, with thanks to their authors:
 - `SectionPos` block iteration - DataStructium by ZZZank (MIT), based on ModernFix by embeddedt (LGPL-3.0).
 - Matrix and frustum arithmetic - JOML (MIT).
 - `RenderTarget` Hardware-blit presentation path - Tritium (MIT).
+- `Util.timeSource` `System::nanoTime` path - Very Many Players (VMP) by ishland (MIT).

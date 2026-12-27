@@ -3,6 +3,38 @@
 Covers the modern variants (1.16.5 - 26.4).
 The legacy Forge / Ornithe builds (1.7.10, 1.8.9, 1.12.2) are tracked separately in [CHANGELOG_LEGACY.md](CHANGELOG_LEGACY.md).
 
+## [1.1.0] - 2026-12-28
+
+### New
+
+- Added `CameraM` (`alloc.render.player_camera`, `26.1+`) to reuse the culling projection `Matrix4f` (`createProjectionMatrixForCulling` / `createCullFrustum`) and compute `setRotation` basis vectors with one reciprocal norm.
+- Added `bugfix.target_leak` (`MinecraftM`, `EntityRenderDispatcherM`, `1.16.5–26.4`) to clear crosshair/hit target references on level switch/unload.
+- Added `thirdparty.vmp` (`MinecraftM`, `1.16.5–26.4`) using `System::nanoTime` for `Util.timeSource` instead of GLFW/SDL JNI calls.
+- Added `resources.font_warnings` (`BitmapProviderM`, `1.20+`), `resources.model_warnings` (`ModelManagerM` `1.21.6–26.1`, `MaterialBakerM` `26.2+`), `collections.renderer_maps.BlockModelSetM` (`26.1+`), `render.model.overrides` (`ItemOverridesM`, `1.18.2–1.21.3`), and `render.textures.atlas.SpriteContents_AnimationStateM` (`1.21.11+`).
+
+### Performance & Compatibility
+
+- Upgraded `MthM` (`math.fast_util`): branchless `ceillog2`, single-branch `log2` and `smallestEncompassingPowerOfTwo`, power-of-two fast paths for `floorDiv` (`>=1.20`), `positiveCeilDiv` (`>=1.18`), `positiveModulo(int, int)`, and `positiveModulo(float, float)`, `wrapDegrees(double)` fast path (leaving `float` untouched for Polydium), `frac(double)` via `Math.floor`, and degree-11 Estrin `atan2`; removed `binarySearch` and `unpackDegrees`.
+- Reworked `DestructionQueueM` (`render.gpu.vulkan`, `26.2+`) to store queued entries in raw per-slot `Object[]` arrays with a re-entrancy-safe spare buffer and peak capacity cap.
+- Updated `VertexConsumerM` (`26.1+`) `putBulkData` / `putBakedQuad` to read the normal matrix column directly from `quad.direction()` instead of multiplying by `getUnitVec3f()`.
+- Updated `LightmapM` to keep `profiler.push("lightmap")` / `pop()` inside `render()` for mod injection anchors.
+- Updated `TextureAtlasM` to emit a one-time warning when an RGBA8 atlas allocates >=128 MiB VRAM (including mips) and gated the upload-pass `@Overwrite` to `<26.4`.
+- Changed `PatchedDataComponentMapM` to inject at `NEW Reference2ObjectArrayMap` inside `ensureMapOwnership` so `HEAD` change-trackers (e.g. Lithium) run first.
+- Changed `EntityRenderDispatcherM` (`collections.renderer_maps`) from `Reference2ObjectOpenHashMap` to `HashMap`.
+- Fixed `SubmitNodeCollectionM` + `RenderSnapshotPool` aliasing with Polydium's `SubmitPosePool` by delegating `submitModel`'s `PoseStack.Pose.copy()` to `original.call(source)` when `org/polyfrost/polydium/client/perf/SubmitPosePool.class` is present.
+
+### Bug fixes
+
+- Fixed `StyleM.hashCode()` to hash `shadowColor` (`>=1.21.4`) immediately after `color`, matching vanilla `Style.hashCode()` order.
+- Gated `CappedMissingMultimap` to `>=1.21.6` so `<1.21.6` builds (including `1.16.5-fabric`) no longer fail on SLF4J/Java 8 syntax.
+- Switched `BitmapProviderM` (`resources.font_warnings`) to `@Redirect` on Forge (`1.20.1`) so it compiles without MixinExtras on the classpath.
+- Cleaned 6 unused access-widener / access-transformer blocks from `lomka.ct` and `accesstransformer.ct` (`IndexMerger*`, `PalettedContainer$Configuration`, `Camera$NearPlane`, `PoseStack$Pose <init>`, `VulkanRenderPass$TextureViewAndSampler`, `QuadCollection <init>`).
+
+### Removed
+
+- Removed `render.textures.mip` (`SpriteContentsM`, `TextureAtlasM`, `TextureUtilM`, `ISpriteContents`), `render.gpu.fences` (`MappableRingBufferM`, `RenderSystemM`, `GlFrameTimeline`), `alloc.render.player_camera.fluid` (`CameraM`), `render.gpu.vulkan.VulkanRenderPassM` (plus pass/push/vertex/scissor scratch helpers in `ScratchVulkan` and `VulkanCommandEncoderM`), `collections.render_buffers.MultiBufferSource_BufferSourceM`, `util.misc.UtilM`, `resources.packs.FilePackResourcesM`, `world.entity.LivingEntityM`, and `hashcode.style.TranslatableContentsM`.
+- Trimmed `FrustumM` (removed `isVisible`), `TextureSetupM` (removed `singleTextureWithLightmap`), `ARGBM` (kept `multiply` only), and `EntityM` (removed empty passenger stream short-circuits).
+
 ## [1.0.0] - 2026-12-14
 
 ### New
