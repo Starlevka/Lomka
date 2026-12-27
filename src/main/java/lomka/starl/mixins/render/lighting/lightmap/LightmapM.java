@@ -61,7 +61,7 @@ public abstract class LightmapM {
 
     /**
      * @author Starlev
-     * @reason Keeps render() tiny so C2 inlines the !needsUpdate fast path while offloading dirty UBO writes.
+     * @reason Keeps render() tiny so C2 inlines the !needsUpdate fast path while keeping profiler.pop() inside render() for mod anchors.
      */
     @Overwrite
     public void render(final LightmapRenderState renderState) {
@@ -69,14 +69,14 @@ public abstract class LightmapM {
             return;
         }
 
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("lightmap");
         this.lomka$renderDirty(renderState);
+        profiler.pop();
     }
 
     @Unique
     private void lomka$renderDirty(final LightmapRenderState renderState) {
-        ProfilerFiller profiler = Profiler.get();
-        profiler.push("lightmap");
-
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
         //? if >=26.2 {
@@ -159,6 +159,5 @@ public abstract class LightmapM {
         }
 
         this.ubo.rotate();
-        profiler.pop();
     }
 }

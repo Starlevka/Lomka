@@ -31,6 +31,15 @@ public final class RenderSnapshotPool {
 
     private static final int MAX_POOL_SIZE = 4096;
 
+    // Polydium's MixinSubmitPosePool wraps SubmitNodeCollection.submitModel with a global static pool.
+    // Sharing PoseStack.Pose instances between both pools lets non-model submits overwrite model poses.
+    public static final boolean DELEGATE_SUBMIT_MODEL = hasPolydiumSubmitPosePool();
+
+    private static boolean hasPolydiumSubmitPosePool() {
+        ClassLoader cl = RenderSnapshotPool.class.getClassLoader();
+        return cl != null && cl.getResource("org/polyfrost/polydium/client/perf/SubmitPosePool.class") != null;
+    }
+
     private RenderSnapshotPool() {}
 
     public static final class Pose {

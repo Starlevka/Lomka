@@ -42,10 +42,18 @@ public abstract class PatchedDataComponentMapM {
 
     @Shadow private boolean copyOnWrite;
 
+    // Inject at NEW inside copyOnWrite branch so HEAD change-trackers (e.g. Lithium) always execute first.
     @SuppressWarnings({"rawtypes", "unchecked"})
-    @Inject(method = "ensureMapOwnership", at = @At("HEAD"), cancellable = true)
+    @Inject(
+        method = "ensureMapOwnership",
+        at = @At(
+            value = "NEW",
+            target = "(Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;)Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;"
+        ),
+        cancellable = true
+    )
     private void lomka$copyLargePatchAsOpenHash(CallbackInfo ci) {
-        if (this.copyOnWrite && this.patch.size() >= 4) {
+        if (this.patch.size() >= 4) {
             this.patch = new Reference2ObjectOpenHashMap(this.patch, 0.5F);
             this.copyOnWrite = false;
             ci.cancel();
