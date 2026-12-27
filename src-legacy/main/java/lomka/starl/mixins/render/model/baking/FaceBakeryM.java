@@ -65,9 +65,12 @@ public abstract class FaceBakeryM {
 	 */
 	@Overwrite
 	public static EnumFacing getFacingFromVertexData(int[] data) {
-		float ax = Float.intBitsToFloat(data[0]),  ay = Float.intBitsToFloat(data[1]),  az = Float.intBitsToFloat(data[2]);
-		float bx = Float.intBitsToFloat(data[7]),  by = Float.intBitsToFloat(data[8]),  bz = Float.intBitsToFloat(data[9]);
-		float cx = Float.intBitsToFloat(data[14]), cy = Float.intBitsToFloat(data[15]), cz = Float.intBitsToFloat(data[16]);
+		// Derive vertex stride from quad length to match OptiFine's extended shader vertex formats.
+		int step = data.length / 4;
+		int step2 = step * 2;
+		float ax = Float.intBitsToFloat(data[0]),     ay = Float.intBitsToFloat(data[1]),     az = Float.intBitsToFloat(data[2]);
+		float bx = Float.intBitsToFloat(data[step]),  by = Float.intBitsToFloat(data[step + 1]),  bz = Float.intBitsToFloat(data[step + 2]);
+		float cx = Float.intBitsToFloat(data[step2]), cy = Float.intBitsToFloat(data[step2 + 1]), cz = Float.intBitsToFloat(data[step2 + 2]);
 
 		float ux = ax - bx, uy = ay - by, uz = az - bz;
 		float wx = cx - bx, wy = cy - by, wz = cz - bz;
