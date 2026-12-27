@@ -17,26 +17,29 @@
  * SPDX-License-Identifier: LGPL-3.0-only
  */
 
-package lomka.starl.mixins.render.gpu.fences;
+package lomka.starl.mixins.collections.renderer_maps;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import lomka.starl.common.render.gpu.GlFrameTimeline;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Seals the active OpenGL frame fence epoch once frame presentation and end-of-frame ring rotations finish. */
-@Mixin(RenderSystem.class)
-public abstract class RenderSystemM {
+/** Replaces {@code BlockModelSet}'s {@code HashMap} with an {@link IdentityHashMap} for singleton {@link BlockState} keys. */
+@Mixin(targets = "net.minecraft.client.renderer.block.BlockModelSet")
+public abstract class BlockModelSetM {
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
-    private static void lomka$markFenceTimelineActive(CallbackInfo ci) {
-        GlFrameTimeline.markFrameHookActive();
-    }
+    @Shadow @Final @Mutable private Map<BlockState, ?> blockModelByStateCache;
 
-    @Inject(method = "flipFrame", at = @At("RETURN"))
-    private static void lomka$sealFrameEpoch(CallbackInfo ci) {
-        GlFrameTimeline.endFrame();
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void lomka$useIdentityCache(CallbackInfo ci) {
+        if (this.blockModelByStateCache != null && !(this.blockModelByStateCache instanceof IdentityHashMap)) {
+            this.blockModelByStateCache = new IdentityHashMap<>(this.blockModelByStateCache);
+        }
     }
 }
