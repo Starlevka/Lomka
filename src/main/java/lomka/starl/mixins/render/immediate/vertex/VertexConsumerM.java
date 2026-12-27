@@ -29,6 +29,7 @@ import org.joml.Matrix3fc;
 *///?}
 //? if >=1.21.11 {
 import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.core.Direction;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
@@ -131,11 +132,21 @@ public interface VertexConsumerM {
     @Overwrite
     default void putBulkData(PoseStack.Pose pose, BakedQuad quad, float r, float g, float b, float a, int light, int overlay) {
         Matrix3fc normalMat = pose.normal();
-        Vector3fc unit = quad.direction().getUnitVec3f();
-        float dx = unit.x(), dy = unit.y(), dz = unit.z();
-        float nx = normalMat.m00() * dx + (normalMat.m10() * dy + normalMat.m20() * dz);
-        float ny = normalMat.m01() * dx + (normalMat.m11() * dy + normalMat.m21() * dz);
-        float nz = normalMat.m02() * dx + (normalMat.m12() * dy + normalMat.m22() * dz);
+        Direction dir = quad.direction();
+        float nx, ny, nz;
+        if (dir == Direction.DOWN) {
+            nx = -normalMat.m10(); ny = -normalMat.m11(); nz = -normalMat.m12();
+        } else if (dir == Direction.UP) {
+            nx = normalMat.m10(); ny = normalMat.m11(); nz = normalMat.m12();
+        } else if (dir == Direction.NORTH) {
+            nx = -normalMat.m20(); ny = -normalMat.m21(); nz = -normalMat.m22();
+        } else if (dir == Direction.SOUTH) {
+            nx = normalMat.m20(); ny = normalMat.m21(); nz = normalMat.m22();
+        } else if (dir == Direction.WEST) {
+            nx = -normalMat.m00(); ny = -normalMat.m01(); nz = -normalMat.m02();
+        } else {
+            nx = normalMat.m00(); ny = normalMat.m01(); nz = normalMat.m02();
+        }
 
         if (!pose.trustedNormals) {
             float invLen = org.joml.Math.invsqrt(nx * nx + (ny * ny + nz * nz));
@@ -189,11 +200,21 @@ public interface VertexConsumerM {
     @Overwrite
     default void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float r, float g, float b, float a, int[] lights, int overlay) {
         Matrix3fc normalMat = pose.normal();
-        Vector3fc unit = quad.direction().getUnitVec3f();
-        float dx = unit.x(), dy = unit.y(), dz = unit.z();
-        float nx = normalMat.m00() * dx + (normalMat.m10() * dy + normalMat.m20() * dz);
-        float ny = normalMat.m01() * dx + (normalMat.m11() * dy + normalMat.m21() * dz);
-        float nz = normalMat.m02() * dx + (normalMat.m12() * dy + normalMat.m22() * dz);
+        Direction dir = quad.direction();
+        float nx, ny, nz;
+        if (dir == Direction.DOWN) {
+            nx = -normalMat.m10(); ny = -normalMat.m11(); nz = -normalMat.m12();
+        } else if (dir == Direction.UP) {
+            nx = normalMat.m10(); ny = normalMat.m11(); nz = normalMat.m12();
+        } else if (dir == Direction.NORTH) {
+            nx = -normalMat.m20(); ny = -normalMat.m21(); nz = -normalMat.m22();
+        } else if (dir == Direction.SOUTH) {
+            nx = normalMat.m20(); ny = normalMat.m21(); nz = normalMat.m22();
+        } else if (dir == Direction.WEST) {
+            nx = -normalMat.m00(); ny = -normalMat.m01(); nz = -normalMat.m02();
+        } else {
+            nx = normalMat.m00(); ny = normalMat.m01(); nz = normalMat.m02();
+        }
 
         if (!pose.trustedNormals) {
             float invLen = org.joml.Math.invsqrt(nx * nx + (ny * ny + nz * nz));
@@ -261,11 +282,21 @@ public interface VertexConsumerM {
     default void putBakedQuad(PoseStack.Pose pose, net.minecraft.client.resources.model.geometry.BakedQuad quad, QuadInstance instance) {
         Matrix4fc matrix = pose.pose();
         Matrix3fc normalMat = pose.normal();
-        Vector3fc unit = quad.direction().getUnitVec3f();
-        float dx = unit.x(), dy = unit.y(), dz = unit.z();
-        float nx = normalMat.m00() * dx + (normalMat.m10() * dy + normalMat.m20() * dz);
-        float ny = normalMat.m01() * dx + (normalMat.m11() * dy + normalMat.m21() * dz);
-        float nz = normalMat.m02() * dx + (normalMat.m12() * dy + normalMat.m22() * dz);
+        Direction dir = quad.direction();
+        float nx, ny, nz;
+        if (dir == Direction.DOWN) {
+            nx = -normalMat.m10(); ny = -normalMat.m11(); nz = -normalMat.m12();
+        } else if (dir == Direction.UP) {
+            nx = normalMat.m10(); ny = normalMat.m11(); nz = normalMat.m12();
+        } else if (dir == Direction.NORTH) {
+            nx = -normalMat.m20(); ny = -normalMat.m21(); nz = -normalMat.m22();
+        } else if (dir == Direction.SOUTH) {
+            nx = normalMat.m20(); ny = normalMat.m21(); nz = normalMat.m22();
+        } else if (dir == Direction.WEST) {
+            nx = -normalMat.m00(); ny = -normalMat.m01(); nz = -normalMat.m02();
+        } else {
+            nx = normalMat.m00(); ny = normalMat.m01(); nz = normalMat.m02();
+        }
 
         if (!pose.trustedNormals) {
             float inv = org.joml.Math.invsqrt(nx * nx + (ny * ny + nz * nz));

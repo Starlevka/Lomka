@@ -24,56 +24,107 @@ import com.mojang.renderpearl.backend.vulkan.DestructionQueue;
 //? } else {
 /*import com.mojang.blaze3d.vulkan.DestructionQueue;
 *///?}
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceList;
+import it.unimi.dsi.fastutil.objects.ObjectArrays;
+import java.util.Arrays;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(DestructionQueue.class)
 public abstract class DestructionQueueM<T> {
 
+    @Unique private static final int LOMKA$DEFAULT_CAPACITY = 16;
+    @Unique private static final int LOMKA$MAX_RETAINED_CAPACITY = 4096;
+
     @Shadow @Final private DestructionQueue.Destroyer<T> destroyCallback;
-    @Shadow @Final private ReferenceList<ReferenceArrayList<T>> destructionQueues;
     @Shadow private int currentDestructionQueueIndex;
 
-    @Unique private ReferenceArrayList<T> lomka$spareQueue;
+    @Unique private Object[][] lomka$slots;
+    @Unique private int[] lomka$sizes;
+    @Unique private Object[] lomka$spare;
+
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void lomka$initRawSlots(final int internalQueueCount, final DestructionQueue.Destroyer<T> destroyCallback, final CallbackInfo ci) {
+        Object[][] slots = new Object[internalQueueCount][];
+        for (int i = 0; i < internalQueueCount; ++i) {
+            slots[i] = ObjectArrays.EMPTY_ARRAY;
+        }
+        this.lomka$slots = slots;
+        this.lomka$sizes = new int[internalQueueCount];
+        this.lomka$spare = ObjectArrays.EMPTY_ARRAY;
+    }
 
     /**
      * @author Starlev
-     * @reason Swaps with a single spare ReferenceArrayList in rotate() to avoid per-frame allocations.
+     * @reason Stores queued items in raw per-slot Object[] arrays to avoid ReferenceArrayList overhead and allocations.
      */
     @Overwrite
+    public void add(final T t) {
+        int idx = this.currentDestructionQueueIndex;
+        Object[] arr = this.lomka$slots[idx];
+        int sz = this.lomka$sizes[idx];
+        if (sz == arr.length) {
+            int newLen = sz == 0 ? LOMKA$DEFAULT_CAPACITY : sz + (sz >> 1);
+            arr = Arrays.copyOf(arr, newLen);
+            this.lomka$slots[idx] = arr;
+        }
+        arr[sz] = t;
+        this.lomka$sizes[idx] = sz + 1;
+    }
+
+    /**
+     * @author Starlev
+     * @reason Drains raw per-slot Object[] arrays with a re-entrancy-safe spare buffer, inline nulling, and peak capacity cap.
+     */
+    @SuppressWarnings("unchecked")
+    @Overwrite
     public boolean rotate() {
+        Object[][] slots = this.lomka$slots;
         int next = this.currentDestructionQueueIndex + 1;
-        if (next >= this.destructionQueues.size()) {
+        if (next >= slots.length) {
             next = 0;
         }
         this.currentDestructionQueueIndex = next;
 
-        ReferenceArrayList<T> currentQueue = this.destructionQueues.get(next);
-        int size = currentQueue.size();
+        int[] sizes = this.lomka$sizes;
+        int size = sizes[next];
         if (size == 0) {
             return false;
         }
 
-        ReferenceArrayList<T> spare = this.lomka$spareQueue;
-        if (spare == null) {
-            spare = new ReferenceArrayList<>();
-        }
-        this.destructionQueues.set(next, spare);
+        Object[] current = slots[next];
+        Object[] nextArr = this.lomka$spare;
+        this.lomka$spare = ObjectArrays.EMPTY_ARRAY;
+        slots[next] = nextArr;
+        sizes[next] = 0;
+
+        int cleared = 0;
         try {
             DestructionQueue.Destroyer<T> callback = this.destroyCallback;
             callback.begin(size);
             for (int i = 0; i < size; ++i) {
-                callback.destroy(currentQueue.get(i));
+                T item = (T) current[i];
+                current[i] = null;
+                cleared = i + 1;
+                callback.destroy(item);
             }
             callback.end();
         } finally {
-            currentQueue.clear();
-            this.lomka$spareQueue = currentQueue;
+            if (cleared < size) {
+                Arrays.fill(current, cleared, size, null);
+            }
+            if (current.length <= LOMKA$MAX_RETAINED_CAPACITY) {
+                if (this.lomka$spare.length <= current.length) {
+                    this.lomka$spare = current;
+                }
+            } else if (this.lomka$spare.length == 0) {
+                this.lomka$spare = new Object[LOMKA$DEFAULT_CAPACITY];
+            }
         }
         return true;
     }

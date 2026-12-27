@@ -19,7 +19,7 @@
 
 package lomka.starl.mixins.collections.renderer_maps;
 
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Replaces the Guava {@code ImmutableMap} backing {@link EntityRenderDispatcher#renderers} with a
- * {@link Reference2ObjectOpenHashMap} keyed by singleton {@code EntityType} identity.
+ * {@link HashMap} for faster entity renderer lookups.
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherM {
@@ -40,9 +40,9 @@ public abstract class EntityRenderDispatcherM {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     @Inject(method = "onResourceManagerReload", at = @At("TAIL"))
-    private void lomka$useIdentityMap(CallbackInfo ci) {
-        if (this.renderers != null && !(this.renderers instanceof Reference2ObjectOpenHashMap)) {
-            this.renderers = new Reference2ObjectOpenHashMap(this.renderers, 0.5F);
+    private void lomka$useHashMap(CallbackInfo ci) {
+        if (this.renderers != null && !(this.renderers instanceof HashMap)) {
+            this.renderers = new HashMap(this.renderers);
         }
     }
 }
