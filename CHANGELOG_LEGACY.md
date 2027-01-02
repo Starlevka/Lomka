@@ -3,6 +3,31 @@
 Release notes for the legacy builds: Minecraft **1.7.10**, **1.8.9** and **1.12.2**, on **Forge**
 and on **Ornithe**. The modern variants (1.16.5 - 26.4) are tracked in [CHANGELOG.md](CHANGELOG.md).
 
+## [1.2.0] - 2027-01-02
+
+### New
+
+- Added `render.immediate.buffers` (`BufferBuilderM` `1.12.2` and `WorldRendererM` `1.8.9` on Forge; `BufferBuilderM` `1.8.9`/`1.12.2` on Ornithe) optimizing vertex color packing and multiplication (`putColorMultiplier`/`putColor`/`putColorRGBA`, `multiplyColor`/`setColor`) with cached host endianness and `reverseBytes`/`rotate` intrinsics.
+- Added `math.fast_geom.Vec3dM` (`1.12.2`, Forge and Ornithe) comparing raw IEEE-754 bits in `equals()` with exact `NaN` fallback.
+- Added `thirdparty.vmp` (`MinecraftM`, all Forge and Ornithe variants) replacing LWJGL2 `Sys.getTime()` JNI calls with `System.nanoTime() / 1_000_000L`.
+- Added `world.entity.ai` (`EntityAITasksM` on all Forge variants; `GoalSelectorM` and `GoalSelectorEntryA` on Ornithe `1.8.9`/`1.12.2`) backed by `FastTaskSet` to eliminate per-tick AI task iterators.
+
+### Performance & Compatibility
+
+- Reworked `bugfix.world_remove.WorldM` (Forge and Ornithe) to use a stateless open-addressed `Object[]` table with single-pass compaction; auto-disabled on Ornithe when Sarcio is loaded (`LomkaMixinPlugin`).
+- Expanded `MathHelperM` `wrapDegrees` / `wrapAngleTo180` fast path to `[-540, 540)` (Forge and Ornithe).
+- Extracted shared `VisGraphFloodFill` (`VisGraphM` / `ChunkOcclusionGraphM`) and `ItemOverrideEval` (`ItemOverrideListM` / `ItemOverridesM`), and updated `AxisAlignedBBM`, `AxisAlignedBB_LegacyM`, `BoxM`, `NbtBulkReader`, and `menu.properties`.
+
+### Bug fixes
+
+- Fixed missing Mixin refmaps on Forge `1.7.10` and `1.8.9`: enabled `ext.lomkaRefmap = 'lomka.refmap.json'`, `ext.lomkaNoAnnotationProcessing = false`, `org.spongepowered:mixin:0.8.5:processor`, `lomka.refmap.json` packaging, and `mixins.srg` input to `reobf` / `reobfJar` (resolves `No refMap loaded` crashes).
+- Fixed `MathHelperM` method names on Forge `1.7.10` and `1.8.9` (`roundUpToPowerOfTwo` / `calculateLogBaseTwo` via `//$ if >=1.12`).
+- Fixed `WorldRendererM.putColorRGBA` visibility on Forge `1.8.9` (`private` -> `public` to match target).
+
+### Removed
+
+- Removed `EnumFacingM` / `EnumFacingTables` (Forge) and `DirectionM` / `DirectionTables` (Ornithe).
+
 ## [1.1.0] - 2026-12-28
 
 ### New
