@@ -22,36 +22,48 @@ package lomka.starl.common.alloc.nbt;
 import java.io.DataInput;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.IntBuffer;
+import java.nio.LongBuffer;
 
-/** Block-buffered DataInputStream readers for NBT int[] and long[] tags. */
+/** Block-buffered DataInputStream readers for NBT int[] and long[] tags with thread-local scratch buffers. */
 public final class NbtBulkReader {
 
-    private static final int INT_BLOCK = 2048;
-    private static final int LONG_BLOCK = 1024;
+    private static final int BLOCK_BYTES = 8192;
+    private static final int INT_BLOCK = BLOCK_BYTES >> 2;
+    private static final int LONG_BLOCK = BLOCK_BYTES >> 3;
+    // Measured crossover on FastBufferedInputStream (JDK 25 & 8): >=16 elements beats readInt/readLong loops.
+    private static final int MIN_BULK_ELEMENTS = 16;
+
+    private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
+
+    private static final class Scratch {
+        final byte[] bytes = new byte[BLOCK_BYTES];
+        final ByteBuffer byteBuf = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN);
+        final IntBuffer intBuf = byteBuf.asIntBuffer();
+        final LongBuffer longBuf = byteBuf.asLongBuffer();
+    }
 
     private NbtBulkReader() {}
 
     public static int[] readInts(DataInput input, int count) throws IOException {
         int[] result = new int[count];
-        if (!(input instanceof DataInputStream)) {
+        if (count < MIN_BULK_ELEMENTS || !(input instanceof DataInputStream)) {
             for (int i = 0; i < count; i++) {
                 result[i] = input.readInt();
             }
             return result;
         }
 
-        byte[] scratch = new byte[Math.min(count, INT_BLOCK) * 4];
-        ByteBuffer buffer = ByteBuffer.wrap(scratch).order(ByteOrder.BIG_ENDIAN);
+        Scratch s = SCRATCH.get();
         int done = 0;
         while (done < count) {
             int block = Math.min(INT_BLOCK, count - done);
-            input.readFully(scratch, 0, block * 4);
-            buffer.clear();
-            for (int i = 0; i < block; i++) {
-                result[done + i] = buffer.getInt();
-            }
+            input.readFully(s.bytes, 0, block << 2);
+            ((Buffer) s.intBuf).position(0);
+            s.intBuf.get(result, done, block);
             done += block;
         }
         return result;
@@ -59,23 +71,20 @@ public final class NbtBulkReader {
 
     public static long[] readLongs(DataInput input, int count) throws IOException {
         long[] result = new long[count];
-        if (!(input instanceof DataInputStream)) {
+        if (count < MIN_BULK_ELEMENTS || !(input instanceof DataInputStream)) {
             for (int i = 0; i < count; i++) {
                 result[i] = input.readLong();
             }
             return result;
         }
 
-        byte[] scratch = new byte[Math.min(count, LONG_BLOCK) * 8];
-        ByteBuffer buffer = ByteBuffer.wrap(scratch).order(ByteOrder.BIG_ENDIAN);
+        Scratch s = SCRATCH.get();
         int done = 0;
         while (done < count) {
             int block = Math.min(LONG_BLOCK, count - done);
-            input.readFully(scratch, 0, block * 8);
-            buffer.clear();
-            for (int i = 0; i < block; i++) {
-                result[done + i] = buffer.getLong();
-            }
+            input.readFully(s.bytes, 0, block << 3);
+            ((Buffer) s.longBuf).position(0);
+            s.longBuf.get(result, done, block);
             done += block;
         }
         return result;

@@ -40,7 +40,7 @@ public abstract class ArrayListDequeM<T> extends AbstractList<T> {
 
     /**
      * @author Starlev
-     * @reason Wrap head with getIndex(1) instead of ++head on i == 0 to prevent NegativeArraySizeException in grow().
+     * @reason Wrap head with getIndex(1) instead of ++head on i == 0 to prevent head int overflow causing negative getIndex() results (ArrayIndexOutOfBoundsException).
      */
     @SuppressWarnings("unchecked")
     @Overwrite

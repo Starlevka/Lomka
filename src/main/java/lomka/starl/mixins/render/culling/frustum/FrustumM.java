@@ -48,9 +48,8 @@ public abstract class FrustumM implements IFrustum {
     @Shadow private double camY;
     @Shadow private double camZ;
 
-    @Unique private static final int MAX_CUBE_ITERATIONS = 12;
+    @Unique private static final int MAX_CUBE_ITERATIONS = 32;
     @Unique private static final int CUBE_MAX_OFFSET_FACTOR = 8;
-    @Unique private static final double CUBE_STEP_GROWTH = 1.6D;
 
     @Override
     @Unique
@@ -96,7 +95,7 @@ public abstract class FrustumM implements IFrustum {
 
     /**
      * @author Starlev
-     * @reason Bound camera-cube adjustment and increase the step after each failed test.
+     * @reason Bound camera-cube adjustment while preserving vanilla's fixed step to avoid overshooting behind the camera.
      */
     @Overwrite
     public Frustum offsetToFullyIncludeCameraCube(int cubeSize) {
@@ -128,7 +127,6 @@ public abstract class FrustumM implements IFrustum {
                 this.camY -= this.viewVector.y() * step;
                 this.camZ -= this.viewVector.z() * step;
                 totalOffset += step;
-                step *= CUBE_STEP_GROWTH;
             }
         }
         return (Frustum) (Object) this;

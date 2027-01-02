@@ -24,7 +24,7 @@ import net.minecraft.network.VarLong;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
-@Mixin(VarLong.class)
+@Mixin(value = VarLong.class, priority = 999)
 public abstract class VarLongM {
 
     /**

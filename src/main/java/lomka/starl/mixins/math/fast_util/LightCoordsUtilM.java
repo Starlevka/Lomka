@@ -73,25 +73,5 @@ public class LightCoordsUtilM {
         }
         return packedBrightness;
     }
-
-    /**
-     * @author Starlev
-     * @reason Combines packed brightness with block self-emission in one pass and skips zero emission.
-     */
-    @Overwrite
-    public static int getLightCoords(final LightCoordsUtil.BrightnessGetter brightnessGetter, final BlockAndLightGetter level, final BlockState state, final BlockPos pos) {
-        if (state.emissiveRendering()) {
-            return LightCoordsUtil.FULL_BRIGHT;
-        }
-        int packedBrightness = brightnessGetter.packedBrightness(level, pos);
-        int blockSelfEmission = state.getLightEmission();
-        if (blockSelfEmission > 0) {
-            int block = packedBrightness >> 4 & 15;
-            if (block < blockSelfEmission) {
-                return packedBrightness & 16711680 | blockSelfEmission << 4;
-            }
-        }
-        return packedBrightness;
-    }
     //?}
 }

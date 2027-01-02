@@ -36,12 +36,12 @@ public class IntArrayTagM {
      */
     //? if >=1.21 {
     @Overwrite
-    public IntArrayTag load(DataInput datainput, NbtAccounter nbtaccounter) throws IOException {
+    private static int[] readAccounted(DataInput datainput, NbtAccounter nbtaccounter) throws IOException {
         nbtaccounter.accountBytes(24L);
         int count = datainput.readInt();
 
         nbtaccounter.accountBytes(4L, (long) count);
-        return new IntArrayTag(NbtBulkReader.readInts(datainput, count));
+        return NbtBulkReader.readInts(datainput, count);
     }
     //? } else if >=1.20 {
     /*@Overwrite

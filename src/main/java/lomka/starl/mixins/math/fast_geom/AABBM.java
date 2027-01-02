@@ -19,111 +19,134 @@
 
 package lomka.starl.mixins.math.fast_geom;
 
+import java.util.List;
+import java.util.RandomAccess;
+import lomka.starl.common.math.geom.AABBClip;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+//? if >=1.21.4 {
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
+//? }
 
 @Mixin(AABB.class)
 public class AABBM {
 
+    //? if >=1.21.4 {
+    @Shadow @Final public double minX;
+    @Shadow @Final public double minY;
+    @Shadow @Final public double minZ;
+    @Shadow @Final public double maxX;
+    @Shadow @Final public double maxY;
+    @Shadow @Final public double maxZ;
+    //? }
+
     /**
      * @author Starlev
-     * @reason Avoid double[1] allocation, getDirection indirection, and per-iteration AABB.move() allocations by testing shifted.
+     * @reason Avoid double[1], Iterator, and AABB.move() allocations; shift ray once; keep direct checks for 1-box lists and precomputed reciprocals for multi-box shapes.
      */
     @Overwrite
-    public static @Nullable BlockHitResult clip(Iterable<AABB> iterable, Vec3 vec3, Vec3 vec31, BlockPos blockpos) {
-        double d0 = vec31.x - vec3.x;
-        double d1 = vec31.y - vec3.y;
-        double d2 = vec31.z - vec3.z;
-        double bestT = 1.0D;
-        Direction bestDir = null;
-        int bx = blockpos.getX();
-        int by = blockpos.getY();
-        int bz = blockpos.getZ();
-
-        for (AABB aabb : iterable) {
-            double d3 = aabb.minX + (double) bx;
-            double d4 = aabb.minY + (double) by;
-            double d5 = aabb.minZ + (double) bz;
-            double d6 = aabb.maxX + (double) bx;
-            double d7 = aabb.maxY + (double) by;
-            double d8 = aabb.maxZ + (double) bz;
-
-            if (d0 > 1.0E-7D) {
-                double t2 = (d3 - vec3.x) / d0;
-                if (0.0D < t2 && t2 < bestT) {
-                    double y = vec3.y + t2 * d1;
-                    double z = vec3.z + t2 * d2;
-                    if (y > d4 - 1.0E-7D && y < d7 + 1.0E-7D && z > d5 - 1.0E-7D && z < d8 + 1.0E-7D) {
-                        bestT = t2;
-                        bestDir = Direction.WEST;
-                    }
-                }
-            } else if (d0 < -1.0E-7D) {
-                double t2 = (d6 - vec3.x) / d0;
-                if (0.0D < t2 && t2 < bestT) {
-                    double y = vec3.y + t2 * d1;
-                    double z = vec3.z + t2 * d2;
-                    if (y > d4 - 1.0E-7D && y < d7 + 1.0E-7D && z > d5 - 1.0E-7D && z < d8 + 1.0E-7D) {
-                        bestT = t2;
-                        bestDir = Direction.EAST;
-                    }
-                }
+    @SuppressWarnings("unchecked")
+    public static @Nullable BlockHitResult clip(Iterable<AABB> iterable, Vec3 from, Vec3 to, BlockPos blockpos) {
+        if (iterable instanceof RandomAccess && iterable instanceof List) {
+            List<AABB> list = (List<AABB>) iterable;
+            int size = list.size();
+            if (size == 0) {
+                return null;
             }
-
-            if (d1 > 1.0E-7D) {
-                double t2 = (d4 - vec3.y) / d1;
-                if (0.0D < t2 && t2 < bestT) {
-                    double z = vec3.z + t2 * d2;
-                    double x = vec3.x + t2 * d0;
-                    if (z > d5 - 1.0E-7D && z < d8 + 1.0E-7D && x > d3 - 1.0E-7D && x < d6 + 1.0E-7D) {
-                        bestT = t2;
-                        bestDir = Direction.DOWN;
-                    }
-                }
-            } else if (d1 < -1.0E-7D) {
-                double t2 = (d7 - vec3.y) / d1;
-                if (0.0D < t2 && t2 < bestT) {
-                    double z = vec3.z + t2 * d2;
-                    double x = vec3.x + t2 * d0;
-                    if (z > d5 - 1.0E-7D && z < d8 + 1.0E-7D && x > d3 - 1.0E-7D && x < d6 + 1.0E-7D) {
-                        bestT = t2;
-                        bestDir = Direction.UP;
-                    }
-                }
+            if (size == 1) {
+                return AABBClip.clipSingle(list.get(0), from, to, blockpos);
             }
-
-            if (d2 > 1.0E-7D) {
-                double t2 = (d5 - vec3.z) / d2;
-                if (0.0D < t2 && t2 < bestT) {
-                    double x = vec3.x + t2 * d0;
-                    double y = vec3.y + t2 * d1;
-                    if (x > d3 - 1.0E-7D && x < d6 + 1.0E-7D && y > d4 - 1.0E-7D && y < d7 + 1.0E-7D) {
-                        bestT = t2;
-                        bestDir = Direction.NORTH;
-                    }
-                }
-            } else if (d2 < -1.0E-7D) {
-                double t2 = (d8 - vec3.z) / d2;
-                if (0.0D < t2 && t2 < bestT) {
-                    double x = vec3.x + t2 * d0;
-                    double y = vec3.y + t2 * d1;
-                    if (x > d3 - 1.0E-7D && x < d6 + 1.0E-7D && y > d4 - 1.0E-7D && y < d7 + 1.0E-7D) {
-                        bestT = t2;
-                        bestDir = Direction.SOUTH;
-                    }
-                }
-            }
+            return AABBClip.clipList(list, size, from, to, blockpos);
         }
-
-        if (bestDir == null) {
-            return null;
-        }
-        return new BlockHitResult(vec3.add(bestT * d0, bestT * d1, bestT * d2), bestDir, blockpos, false);
+        return AABBClip.clipIterable(iterable, from, to, blockpos);
     }
+
+    //? if >=1.21.4 {
+    /**
+     * @author Starlev
+     * @reason Zero allocations (no Vec3, AABB, double[], Optional, Iterator), hoisted half-extents and ray bounds, per-axis early rejection, early return on first face hit.
+     */
+    @Overwrite
+    public boolean collidedAlongVector(Vec3 vec3, List<AABB> list) {
+        if (list.isEmpty()) {
+            return false;
+        }
+        if (!(list instanceof RandomAccess)) {
+            return AABBClip.collidedAlongVectorSlow(
+                this.minX, this.minY, this.minZ,
+                this.maxX, this.maxY, this.maxZ,
+                vec3, list
+            );
+        }
+
+        double halfX = (this.maxX - this.minX) * 0.5D;
+        double halfY = (this.maxY - this.minY) * 0.5D;
+        double halfZ = (this.maxZ - this.minZ) * 0.5D;
+
+        double cx = this.minX + halfX;
+        double cy = this.minY + halfY;
+        double cz = this.minZ + halfZ;
+
+        double ex = cx + vec3.x;
+        double ey = cy + vec3.y;
+        double ez = cz + vec3.z;
+
+        double dx = ex - cx;
+        double dy = ey - cy;
+        double dz = ez - cz;
+
+        double hx = halfX - AABBClip.EPS;
+        double hy = halfY - AABBClip.EPS;
+        double hz = halfZ - AABBClip.EPS;
+
+        boolean negHx = hx < 0.0D;
+        boolean negHy = hy < 0.0D;
+        boolean negHz = hz < 0.0D;
+
+        double rayMinX, rayMaxX;
+        if (dx >= 0.0D) { rayMinX = cx; rayMaxX = ex; } else { rayMinX = ex; rayMaxX = cx; }
+        double rayMinY, rayMaxY;
+        if (dy >= 0.0D) { rayMinY = cy; rayMaxY = ey; } else { rayMinY = ey; rayMaxY = cy; }
+        double rayMinZ, rayMaxZ;
+        if (dz >= 0.0D) { rayMinZ = cz; rayMaxZ = ez; } else { rayMinZ = ez; rayMaxZ = cz; }
+
+        for (int i = 0, size = list.size(); i < size; i++) {
+            AABB box = list.get(i);
+
+            double bMinX = box.minX - hx;
+            double bMaxX = box.maxX + hx;
+            if (negHx && bMinX > bMaxX) { double tmp = bMinX; bMinX = bMaxX; bMaxX = tmp; }
+            if (rayMaxX < bMinX - AABBClip.EPS || rayMinX > bMaxX + AABBClip.EPS) {
+                continue;
+            }
+
+            double bMinY = box.minY - hy;
+            double bMaxY = box.maxY + hy;
+            if (negHy && bMinY > bMaxY) { double tmp = bMinY; bMinY = bMaxY; bMaxY = tmp; }
+            if (rayMaxY < bMinY - AABBClip.EPS || rayMinY > bMaxY + AABBClip.EPS) {
+                continue;
+            }
+
+            double bMinZ = box.minZ - hz;
+            double bMaxZ = box.maxZ + hz;
+            if (negHz && bMinZ > bMaxZ) { double tmp = bMinZ; bMinZ = bMaxZ; bMaxZ = tmp; }
+            if (rayMaxZ < bMinZ - AABBClip.EPS || rayMinZ > bMaxZ + AABBClip.EPS) {
+                continue;
+            }
+
+            if ((ex >= bMinX && ex < bMaxX && ey >= bMinY && ey < bMaxY && ez >= bMinZ && ez < bMaxZ)
+                || (cx >= bMinX && cx < bMaxX && cy >= bMinY && cy < bMaxY && cz >= bMinZ && cz < bMaxZ)
+                || AABBClip.clipHitOnly(bMinX, bMinY, bMinZ, bMaxX, bMaxY, bMaxZ, cx, cy, cz, dx, dy, dz)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    //? }
 }

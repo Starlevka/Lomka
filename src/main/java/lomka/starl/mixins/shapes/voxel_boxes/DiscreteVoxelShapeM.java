@@ -42,7 +42,9 @@ public abstract class DiscreteVoxelShapeM implements IDiscreteVoxelShape {
         }
         BitSet storage = ((IBitSetDiscreteVoxelShape) self).lomka$storage();
         if (storage.getClass() != BitSet.class || storage.size() > VoxelBoxCache.MAX_BITS) {
-            this.lomka$boxes = null;
+            if (this.lomka$boxes != null) {
+                this.lomka$boxes = null;
+            }
             return null;
         }
         VoxelBoxCache cached = this.lomka$boxes;

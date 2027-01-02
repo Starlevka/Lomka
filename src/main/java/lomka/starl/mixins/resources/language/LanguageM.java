@@ -48,6 +48,10 @@ public abstract class LanguageM {
     @Shadow @Final private static Gson GSON;
     @Shadow @Final private static Pattern UNSUPPORTED_FORMAT_PATTERN;
 
+    /**
+     * @author Starlev
+     * @reason Skips UNSUPPORTED_FORMAT_PATTERN regex work for translation strings without '%'.
+     */
     @Overwrite
     //? if neoforge {
     /*public static void loadFromJson(InputStream stream, BiConsumer<String, String> output, BiConsumer<String, Component> components) {

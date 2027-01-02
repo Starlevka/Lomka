@@ -19,9 +19,12 @@
 
 package lomka.starl.mixins.math.fast_world;
 
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.NoSuchElementException;
+//? if <26.3 {
+import java.util.Optional;
+import java.util.function.Predicate;
+//?}
+import java.util.stream.Stream;
+import lomka.starl.common.math.traversal.BlockPosTraversal;
 import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -31,50 +34,39 @@ public class BlockPosM {
 
     /**
      * @author Starlev
-     * @reason Replaces axis divisions and Guava {@code AbstractIterator} state-machine overhead with direct stepped counters in a plain {@link Iterator}.
+     * @reason Replaces axis divisions and Guava {@code AbstractIterator} overhead with direct stepped counters, a dedicated {@code forEach} fast path, and a {@code SIZED} spliterator.
      */
     @Overwrite
     public static Iterable<BlockPos> betweenClosed(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        if (minX > maxX
-         || minY > maxY
-         || minZ > maxZ) {
-            return Collections.emptyList();
-        }
-        return () -> new Iterator<BlockPos>() {
-            private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-            private int x = minX;
-            private int y = minY;
-            private int z = minZ;
-            private boolean hasNext = true;
-
-            @Override
-            public boolean hasNext() {
-                return this.hasNext;
-            }
-
-            @Override
-            public BlockPos next() {
-                if (!this.hasNext) {
-                    throw new NoSuchElementException();
-                }
-                BlockPos ret = this.cursor.set(this.x, this.y, this.z);
-                if (this.x < maxX) {
-                    this.x++;
-                } else {
-                    this.x = minX;
-                    if (this.y < maxY) {
-                        this.y++;
-                    } else {
-                        this.y = minY;
-                        if (this.z < maxZ) {
-                            this.z++;
-                        } else {
-                            this.hasNext = false;
-                        }
-                    }
-                }
-                return ret;
-            }
-        };
+        return BlockPosTraversal.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ);
     }
+
+    /**
+     * @author Starlev
+     * @reason Streams directly over a {@code SIZED} spliterator without wrapping an {@code Iterator} in {@code IteratorSpliterator}.
+     */
+    @Overwrite
+    public static Stream<BlockPos> betweenClosedStream(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        return BlockPosTraversal.betweenClosedStream(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    //? if <26.3 {
+    /**
+     * @author Starlev
+     * @reason Replaces Guava {@code AbstractIterator} state-machine overhead with a plain stepped diamond {@link java.util.Iterator}.
+     */
+    @Overwrite
+    public static Iterable<BlockPos> withinManhattan(BlockPos origin, int rx, int ry, int rz) {
+        return BlockPosTraversal.withinManhattan(origin, rx, ry, rz);
+    }
+
+    /**
+     * @author Starlev
+     * @reason Searches Manhattan shells directly with a reused {@code MutableBlockPos} instead of allocating an {@code Iterable} and {@code Iterator}.
+     */
+    @Overwrite
+    public static Optional<BlockPos> findClosestMatch(BlockPos origin, int rx, int ry, Predicate<BlockPos> predicate) {
+        return BlockPosTraversal.findClosestMatch(origin, rx, ry, predicate);
+    }
+    //?}
 }

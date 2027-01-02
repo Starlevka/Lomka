@@ -23,6 +23,10 @@ import net.minecraft.core.Cursor3D;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Cursor3D.class)
 public abstract class Cursor3DM {
@@ -34,28 +38,54 @@ public abstract class Cursor3DM {
 	@Shadow private int z;
 	@Shadow private int width;
 	@Shadow private int height;
+	@Shadow private int depth;
+
+	@Unique private int lomka$maxX;
+	@Unique private int lomka$maxY;
+	@Unique private int lomka$maxZ;
+	@Unique private int lomka$edgeYZ;
+
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void lomka$initFastCursor(int originX, int originY, int originZ, int endX, int endY, int endZ, CallbackInfo ci) {
+		this.lomka$maxX = this.width - 1;
+		this.lomka$maxY = this.height - 1;
+		this.lomka$maxZ = this.depth - 1;
+		this.x = -1;
+		this.lomka$edgeYZ = 2;
+	}
 
 	/**
 	 * @author Starlev
-	 * @reason Replaces two integer divisions (and two modulos) per voxel in vanilla's index decode with incremental counter stepping.
+	 * @reason Replaces two integer divisions (and modulos) and the first-step branch with incremental stepping and cached Y/Z boundary count.
 	 */
 	@Overwrite
 	public boolean advance() {
 		if (this.index == this.end) {
 			return false;
 		}
-		if (this.index > 0) {
-			this.x++;
-			if (this.x == this.width) {
-				this.x = 0;
-				this.y++;
-				if (this.y == this.height) {
-					this.y = 0;
-					this.z++;
-				}
+		int nx = this.x + 1;
+		if (nx == this.width) {
+			nx = 0;
+			int ny = this.y + 1;
+			if (ny == this.height) {
+				ny = 0;
+				this.z++;
 			}
+			this.y = ny;
+			this.lomka$edgeYZ = ((ny == 0 || ny == this.lomka$maxY) ? 1 : 0)
+					+ ((this.z == 0 || this.z == this.lomka$maxZ) ? 1 : 0);
 		}
+		this.x = nx;
 		this.index++;
 		return true;
+	}
+
+	/**
+	 * @author Starlev
+	 * @reason Reuses Y/Z boundary count maintained by {@code advance()} and cached max bounds instead of re-checking all three axes every voxel.
+	 */
+	@Overwrite
+	public int getNextType() {
+		return this.lomka$edgeYZ + ((this.x == 0 || this.x == this.lomka$maxX) ? 1 : 0);
 	}
 }

@@ -29,56 +29,84 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Arrays;
 import java.util.List;
 
-/** Uses prefix sums for large Compact selectors and retains vanilla's scan for small ones. */
+/** Uses flat O(1) lookup for totalWeight <= 256, prefix sums for large uniform selectors, and vanilla scan otherwise. */
 @Mixin(targets = "net.minecraft.util.random.WeightedList$Compact")
 public abstract class WeightedListM {
 
+    @Unique private static final int lomka$flatThreshold = 256;
     @Unique private static final int lomka$binaryThreshold = 64;
     @Unique private static final int lomka$minimumExpectedScan = 32;
+    @Unique private Object[] lomka$flat;
     @Unique private int[] lomka$cumul;
 
     @Shadow @Final private Weighted<?>[] entries;
 
     /* The target assigns its final entries before this constructor return. */
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void lomka$buildPrefixSums(List<Weighted<?>> list, CallbackInfo ci) {
+    private void lomka$buildTables(List<Weighted<?>> list, CallbackInfo ci) {
+        this.lomka$flat = null;
+        this.lomka$cumul = null;
         Weighted<?>[] entries = this.entries;
-        if (entries.length < lomka$binaryThreshold) {
-            this.lomka$cumul = null;
+        int n = entries.length;
+        if (n < 2) {
             return;
         }
-        int running = 0;
-        long scanWork = 0;
-        for (int i = 0; i < entries.length; i++) {
+        long running = 0L;
+        long scanWork = 0L;
+        for (int i = 0; i < n; i++) {
             int weight = entries[i].weight();
+            if (weight < 0) {
+                return;
+            }
             running += weight;
-            if (running < 0) {
-                this.lomka$cumul = null;
+            if (running > Integer.MAX_VALUE) {
                 return;
             }
             scanWork += (long) weight * (i + 1L);
         }
-        if (running == 0 || scanWork < (long) running * lomka$minimumExpectedScan) {
-            this.lomka$cumul = null;
+        if (running == 0L) {
             return;
         }
-        int[] cumul = new int[entries.length];
-        running = 0;
-        for (int i = 0; i < entries.length; i++) {
-            running += entries[i].weight();
-            cumul[i] = running;
+        if (running <= lomka$flatThreshold) {
+            Object[] flat = new Object[(int) running];
+            int idx = 0;
+            for (int i = 0; i < n; i++) {
+                Weighted<?> entry = entries[i];
+                int weight = entry.weight();
+                if (weight > 0) {
+                    int end = idx + weight;
+                    Arrays.fill(flat, idx, end, entry.value());
+                    idx = end;
+                }
+            }
+            this.lomka$flat = flat;
+            return;
+        }
+        if (n < lomka$binaryThreshold || scanWork < running * lomka$minimumExpectedScan) {
+            return;
+        }
+        int[] cumul = new int[n];
+        int acc = 0;
+        for (int i = 0; i < n; i++) {
+            acc += entries[i].weight();
+            cumul[i] = acc;
         }
         this.lomka$cumul = cumul;
     }
 
     /**
      * @author Starlev
-     * @reason Uses prefix sums for large Compact selectors and retains vanilla's scan for small ones.
+     * @reason Serves totalWeight <= 256 in O(1) via flat lookup, uses prefix-sum binary search for large uniform selectors, and retains vanilla scan otherwise.
      */
     @Overwrite
     public Object get(int selection) {
+        Object[] flat = this.lomka$flat;
+        if (flat != null) {
+            return selection >= 0 && selection < flat.length ? flat[selection] : this.lomka$linearScan(selection);
+        }
         int[] cumul = this.lomka$cumul;
         if (cumul == null || selection < 0 || selection >= cumul[cumul.length - 1]) {
             return this.lomka$linearScan(selection);

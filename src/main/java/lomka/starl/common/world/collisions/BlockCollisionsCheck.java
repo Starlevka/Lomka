@@ -127,21 +127,12 @@ public final class BlockCollisionsCheck {
         return moved;
     }
 
-    //? if >=1.21 {
+    //? if >=1.21.9 {
     /** Direct boolean block-collision probe backing {@link CollisionGetter#noBlockCollision}. */
     public static boolean noBlockCollision(CollisionGetter getter, Entity entity, AABB aabb, boolean liquid) {
-        final CollisionContext context;
-        //? if >=1.21.9 {
-        context = entity == null
+        final CollisionContext context = entity == null
                 ? (liquid ? CollisionContext.emptyWithFluidCollisions() : CollisionContext.empty())
                 : CollisionContext.of(entity, liquid);
-        //?} else if >=1.21.4 {
-        /*context = entity == null
-                ? CollisionContext.empty()
-                : (liquid ? CollisionContext.of(entity, true) : CollisionContext.of(entity));*/
-        //?} else {
-        /*context = entity == null ? CollisionContext.empty() : CollisionContext.of(entity);*/
-        //?}
 
         int minX = Mth.floor(aabb.minX - 1.0E-7D) - 1;
         int maxX = Mth.floor(aabb.maxX + 1.0E-7D) + 1;
@@ -150,59 +141,60 @@ public final class BlockCollisionsCheck {
         int minZ = Mth.floor(aabb.minZ - 1.0E-7D) - 1;
         int maxZ = Mth.floor(aabb.maxZ + 1.0E-7D) + 1;
 
-        Cursor3D cursor = new Cursor3D(minX, minY, minZ, maxX, maxY, maxZ);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockGetter cachedChunk = null;
         int cachedChunkX = Integer.MIN_VALUE;
         int cachedChunkZ = Integer.MIN_VALUE;
         VoxelShape entityShape = null;
 
-        while (cursor.advance()) {
-            int i = cursor.nextX();
-            int j = cursor.nextY();
-            int k = cursor.nextZ();
-            int type = cursor.getNextType();
-            if (type == 3) {
-                continue;
-            }
+        for (int k = minZ; k <= maxZ; k++) {
+            int tz = (k == minZ || k == maxZ) ? 1 : 0;
+            for (int j = minY; j <= maxY; j++) {
+                int tyz = tz + ((j == minY || j == maxY) ? 1 : 0);
+                int xStart = tyz == 2 ? minX + 1 : minX;
+                int xEnd = tyz == 2 ? maxX - 1 : maxX;
+                for (int i = xStart; i <= xEnd; i++) {
+                    int type = tyz + ((i == minX || i == maxX) ? 1 : 0);
 
-            int cx = SectionPos.blockToSectionCoord(i);
-            int cz = SectionPos.blockToSectionCoord(k);
-            BlockGetter chunk;
-            if (cachedChunk != null && cx == cachedChunkX && cz == cachedChunkZ) {
-                chunk = cachedChunk;
-            } else {
-                chunk = getter.getChunkForCollisions(cx, cz);
-                cachedChunk = chunk;
-                cachedChunkX = cx;
-                cachedChunkZ = cz;
-            }
-            if (chunk == null) {
-                continue;
-            }
+                    int cx = SectionPos.blockToSectionCoord(i);
+                    int cz = SectionPos.blockToSectionCoord(k);
+                    BlockGetter chunk;
+                    if (cachedChunk != null && cx == cachedChunkX && cz == cachedChunkZ) {
+                        chunk = cachedChunk;
+                    } else {
+                        chunk = getter.getChunkForCollisions(cx, cz);
+                        cachedChunk = chunk;
+                        cachedChunkX = cx;
+                        cachedChunkZ = cz;
+                    }
+                    if (chunk == null) {
+                        continue;
+                    }
 
-            pos.set(i, j, k);
-            BlockState state = chunk.getBlockState(pos);
-            if ((type == 1 && !state.hasLargeCollisionShape()) || (type == 2 && !state.is(Blocks.MOVING_PISTON))) {
-                continue;
-            }
+                    pos.set(i, j, k);
+                    BlockState state = chunk.getBlockState(pos);
+                    if ((type == 1 && !state.hasLargeCollisionShape()) || (type == 2 && !state.is(Blocks.MOVING_PISTON))) {
+                        continue;
+                    }
 
-            VoxelShape shape = getCollisionShape(state, context, getter, pos);
-            if (shape == Shapes.block()) {
-                if (aabb.intersects((double) i, (double) j, (double) k, (double) i + 1.0D, (double) j + 1.0D, (double) k + 1.0D)) {
-                    return false;
+                    VoxelShape shape = getCollisionShape(state, context, getter, pos);
+                    if (shape == Shapes.block()) {
+                        if (aabb.intersects((double) i, (double) j, (double) k, (double) i + 1.0D, (double) j + 1.0D, (double) k + 1.0D)) {
+                            return false;
+                        }
+                        continue;
+                    }
+                    if (shape.isEmpty() || outsideBounds(shape, i, j, k, aabb)) {
+                        continue;
+                    }
+
+                    if (entityShape == null) {
+                        entityShape = Shapes.create(aabb);
+                    }
+                    if (intersectMoved(shape, i, j, k, entityShape) != null) {
+                        return false;
+                    }
                 }
-                continue;
-            }
-            if (shape.isEmpty() || outsideBounds(shape, i, j, k, aabb)) {
-                continue;
-            }
-
-            if (entityShape == null) {
-                entityShape = Shapes.create(aabb);
-            }
-            if (intersectMoved(shape, i, j, k, entityShape) != null) {
-                return false;
             }
         }
         return true;
