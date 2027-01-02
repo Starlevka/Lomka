@@ -15,15 +15,15 @@ apply from: rootProject.file('../dependencies.gradle')
 ext.lomkaMcVersion = '1.7.10'
 ext.lomkaPreprocessTask = 'preprocessLegacySources'
 ext.lomkaMixinConfigs = null             
-ext.lomkaRefmap = null                  
+ext.lomkaRefmap = 'lomka.refmap.json'
 ext.lomkaConfigCopy = 'unimixins.json'  
 ext.lomkaReobfTask = 'reobf'            
-ext.lomkaNoAnnotationProcessing = true
+ext.lomkaNoAnnotationProcessing = false
 
 apply from: rootProject.file('../common.gradle')
 
 group = 'lomka.starl'
-version = '1.1.0'
+version = '1.2.0'
 
 tasks.jar {
 	archiveFileName.set("lomka-${version}-forge+1.7.10.jar")
@@ -41,6 +41,44 @@ minecraft {
 dependencies {
 	compileOnly lomkaVersions.uniMixins
 	compileOnly lomkaVersions.forgeUniversal
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+def mixinRefmapName = project.ext.lomkaRefmap
+def mixinRefmapFile = file("$buildDir/mixins/${mixinRefmapName}")
+def mixinSrgFile = file("$buildDir/mixins/mixins.srg")
+
+tasks.named('compileJava') {
+	outputs.files mixinRefmapFile, mixinSrgFile
+	doFirst {
+		mixinRefmapFile.parentFile.mkdirs()
+		if (mixinRefmapFile.exists()) {
+			mixinRefmapFile.delete()
+		}
+		if (mixinSrgFile.exists()) {
+			mixinSrgFile.delete()
+		}
+		def parts = mappingsVersion.split('_')
+		def srgFile = new File(gradle.gradleUserHomeDir,
+			"caches/minecraft/net/minecraftforge/forge/${forgeVersion}/${parts[0]}/${parts[1]}/srgs/mcp-srg.srg")
+		if (!srgFile.isFile()) {
+			throw new GradleException("MCP-to-SRG mapping file not found: ${srgFile}")
+		}
+		options.compilerArgs += [
+			'-AreobfSrgFile=' + srgFile.absolutePath,
+			'-AoutRefMapFile=' + mixinRefmapFile.absolutePath,
+			'-AoutSrgFile=' + mixinSrgFile.absolutePath,
+			'-AdefaultObfuscationEnv=searge'
+		]
+	}
+}
+
+tasks.jar {
+	from(mixinRefmapFile)
+}
+
+tasks.named('reobf') {
+	addExtraSrgFile(mixinSrgFile)
 }
 
 def guiApiOutput = file("$buildDir/forge-gui-api")
