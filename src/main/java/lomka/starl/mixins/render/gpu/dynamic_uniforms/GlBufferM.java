@@ -90,15 +90,9 @@ public abstract class GlBufferM extends GlBuffer implements IPersistentGlBuffer 
     @Shadow @Final private DirectStateAccess dsa;
     @Shadow protected ByteBuffer mappedBuffer;
 
-    //? if >=26.4 {
-    protected GlBufferM(GlDevice device, int usage, long size, int handle, boolean canPersistentMap) {
-        super(device, usage, size, handle, canPersistentMap);
-    }
-    //?} else {
     protected GlBufferM(int usage, long size, int handle, boolean canPersistentMap) {
         super(usage, size, handle, canPersistentMap);
     }
-    //?}
 
     @Override
     @Unique

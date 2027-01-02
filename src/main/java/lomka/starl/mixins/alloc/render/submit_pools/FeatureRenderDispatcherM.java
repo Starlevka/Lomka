@@ -19,37 +19,32 @@
 
 package lomka.starl.mixins.alloc.render.submit_pools;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import lomka.starl.common.render.pools.ISubmitNodePools;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Rewinds the submission pools after a prepared frame has been fully executed. */
+/** Rewinds the submission pools after a prepared frame closes, including on exception paths. */
 @Mixin(FeatureRenderDispatcher.PreparedFrame.class)
 public abstract class FeatureRenderDispatcherM {
 
     @Shadow private SubmitNodeStorage submitNodeStorage;
-    @Unique private SubmitNodeStorage lomka$frameStorage;
 
-    @Inject(method = "close", at = @At("HEAD"))
-    private void lomka$captureStorage(CallbackInfo ci) {
-        this.lomka$frameStorage = this.submitNodeStorage;
-    }
-
-    @Inject(method = "close", at = @At("RETURN"))
-    private void lomka$resetPools(CallbackInfo ci) {
-        SubmitNodeStorage storage = this.lomka$frameStorage;
-        this.lomka$frameStorage = null;
-        if (storage == null) return;
-
-        for (SubmitNodeCollection collection : storage.getSubmitsPerOrder().values()) {
-            ((ISubmitNodePools) (Object) collection).lomka$resetPools();
+    @WrapMethod(method = "close")
+    private void lomka$resetPoolsOnClose(Operation<Void> original) {
+        SubmitNodeStorage storage = this.submitNodeStorage;
+        try {
+            original.call();
+        } finally {
+            if (storage != null) {
+                for (SubmitNodeCollection collection : storage.getSubmitsPerOrder().values()) {
+                    ((ISubmitNodePools) (Object) collection).lomka$resetPools();
+                }
+            }
         }
     }
 }

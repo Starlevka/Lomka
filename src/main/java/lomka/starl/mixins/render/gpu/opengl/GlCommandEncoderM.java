@@ -112,13 +112,20 @@ public abstract class GlCommandEncoderM {
             if (cache[unit] == sampler) {
                 return;
             }
+            original.call(unit, sampler);
             cache[unit] = sampler;
+            return;
         }
         original.call(unit, sampler);
     }
     //?}
 
-    //? if >=26.3 {
+    //? if >=26.4 {
+    /*@WrapOperation(
+        method = "setupDraw",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL33C;glTexParameteri(III)V", remap = false)
+    )*/
+    //? } else if >=26.3 {
     /*@WrapOperation(
         method = "setupDraw",
         at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/opengl/GlStateManager;_texParameter(III)V")
@@ -141,17 +148,35 @@ public abstract class GlCommandEncoderM {
             if (cached.lomka$getCachedBaseMipLevel() == value) {
                 return;
             }
+            original.call(target, name, value);
             cached.lomka$setCachedBaseMipLevel(value);
+            return;
         } else if (name == 33085) {
             if (cached.lomka$getCachedMaxMipLevel() == value) {
                 return;
             }
+            original.call(target, name, value);
             cached.lomka$setCachedMaxMipLevel(value);
+            return;
         }
         original.call(target, name, value);
     }
 
-    //? if >=26.3 {
+    //? if >=26.4 {
+    /*@WrapOperation(
+        method = "beginSubpass",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL33C;glDrawBuffers([I)V", remap = false)
+    )
+    private void lomka$fastSingleDrawBuffer(final int[] bufs, final Operation<Void> original) {
+        if (bufs.length == 1) {
+            GL33C.glDrawBuffer(bufs[0]);
+        } else if (bufs.length == 0) {
+            GL33C.glDrawBuffer(0);
+        } else {
+            original.call(bufs);
+        }
+    }*/
+    //? } else if >=26.3 {
     /*@WrapOperation(
         method = "createRenderPass",
         at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL33C;glDrawBuffers([I)V", remap = false)
@@ -174,7 +199,6 @@ public abstract class GlCommandEncoderM {
         if (this.lomka$drawBuffersSet) {
             return;
         }
-        this.lomka$drawBuffersSet = true;
         if (bufs.length == 1) {
             GL33C.glDrawBuffer(bufs[0]);
         } else if (bufs.length == 0) {
@@ -182,10 +206,11 @@ public abstract class GlCommandEncoderM {
         } else {
             original.call(bufs);
         }
+        this.lomka$drawBuffersSet = true;
     }*/
     //?}
 
-    // Skip synchronous glGetError() driver stalls around validated FBO blits outside dev runs.
+    // Skip synchronous glGetError() driver stalls around FBO blits outside dev runs.
     //? if >=26.3 {
     /*@WrapOperation(
         method = "copyTextureToTexture",
@@ -207,7 +232,12 @@ public abstract class GlCommandEncoderM {
         }
     }
 
-    //? if >=26.3 {
+    //? if >=26.4 {
+    /*@WrapOperation(
+        method = "copyTextureToTexture",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL33C;glGetError()I", remap = false)
+    )*/
+    //? } else if >=26.3 {
     /*@WrapOperation(
         method = "copyTextureToTexture",
         at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/opengl/GlStateManager;_getError()I")

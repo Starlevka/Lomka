@@ -52,7 +52,7 @@ public abstract class GuiRenderStateM {
     @Unique private ArrayList<GuiRenderState.Node> lomka$stratumPool;
     @Unique private int lomka$poolCursor;
 
-    @Inject(method = "reset", at = @At("HEAD"))
+    @Inject(method = "reset", at = @At(value = "INVOKE", target = "Ljava/util/List;clear()V"))
     private void lomka$recycleStrata(CallbackInfo ci) {
         if (this.lomka$stratumPool == null) {
             this.lomka$stratumPool = new ArrayList<>();

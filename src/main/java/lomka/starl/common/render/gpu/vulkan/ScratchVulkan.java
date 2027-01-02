@@ -43,9 +43,5 @@ public final class ScratchVulkan {
         MemoryUtil.memPutAddress(dep + VkDependencyInfo.PMEMORYBARRIERS, block);
         return block;
     }
-
-    public static long allocPointerScratch() {
-        return MemoryUtil.nmemCalloc(1L, 8L);
-    }
 }*/
 //? }

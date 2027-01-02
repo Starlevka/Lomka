@@ -19,29 +19,30 @@
 
 package lomka.starl.mixins.render.gpu.buffers;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.UberGpuBuffer;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 
 @Mixin(UberGpuBuffer.class)
 public abstract class UberGpuBufferM {
 
     // Entries stay local to one upload iteration, so fastutil may reuse its entry object.
-    @Redirect(
+    @WrapOperation(
             method = "uploadStagedAllocations",
             slice = @Slice(from = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/Object2ObjectOpenHashMap;entrySet()Lit/unimi/dsi/fastutil/objects/ObjectSet;")),
             at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;iterator()Lit/unimi/dsi/fastutil/objects/ObjectIterator;"),
             require = 1, expect = 1, allow = 1
     )
-    private ObjectIterator<?> lomka$fastStagedEntries(ObjectSet<?> entries) {
+    private ObjectIterator<?> lomka$fastStagedEntries(ObjectSet<?> entries, Operation<ObjectIterator<?>> original) {
         if (entries instanceof Object2ObjectMap.FastEntrySet<?, ?> fastEntries) {
             return fastEntries.fastIterator();
         }
-        return entries.iterator();
+        return original.call(entries);
     }
 }

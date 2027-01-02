@@ -41,7 +41,7 @@ public abstract class VulkanCommandEncoderM {
 
     /**
      * @author Starlev
-     * @reason Vanilla allocates and zeroes VkMemoryBarrier2 + VkDependencyInfo on the MemoryStack on every barrier call, even.
+     * @reason Vanilla allocates and zeroes VkMemoryBarrier2 + VkDependencyInfo on the MemoryStack on every barrier call, even though the fields are constant.
      */
     @Overwrite
     public static void memoryBarrier(final VkCommandBuffer commandBuffer, final MemoryStack stack) {

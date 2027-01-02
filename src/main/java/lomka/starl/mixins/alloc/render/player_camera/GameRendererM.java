@@ -19,39 +19,29 @@
 
 package lomka.starl.mixins.alloc.render.player_camera;
 
-import net.minecraft.client.Camera;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.state.LevelRenderState;
+import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Reuses {@code CameraRenderState.orientation} instead of allocating a new {@link Quaternionf} every frame. */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererM {
 
-    @Shadow @Final private Camera mainCamera;
     @Shadow @Final private LevelRenderState levelRenderState;
 
-    /**
-     * @author Starlev
-     * @reason Reuse the camera render state quaternion instead of allocating a new Quaternionf every frame (CameraRenderState.
-     */
-    @Overwrite
-    private void extractCamera(float f) {
-        CameraRenderState state = this.levelRenderState.cameraRenderState;
-        state.initialized = this.mainCamera.isInitialized();
-        state.pos = this.mainCamera.position();
-        //? if >=1.21.11 {
-        state.blockPos = this.mainCamera.blockPosition();
-        state.entityPos = this.mainCamera.entity().getPosition(f);
-        //?} else {
-        /*state.blockPos = this.mainCamera.getBlockPosition();
-        state.entityPos = this.mainCamera.getEntity().getPosition(f);
-        *///?}
-
-        state.orientation.set(this.mainCamera.rotation());
+    @WrapOperation(
+        method = "extractCamera",
+        at = @At(value = "NEW", target = "(Lorg/joml/Quaternionfc;)Lorg/joml/Quaternionf;")
+    )
+    private Quaternionf lomka$reuseOrientation(Quaternionfc source, Operation<Quaternionf> original) {
+        Quaternionf target = this.levelRenderState.cameraRenderState.orientation;
+        return target != null ? target.set(source) : original.call(source);
     }
 }

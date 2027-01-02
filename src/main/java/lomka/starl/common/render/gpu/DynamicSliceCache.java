@@ -32,10 +32,10 @@ public final class DynamicSliceCache {
     //? if >=1.21.6 {
     private GpuBufferSlice lastSlice;
 
-    /** Returns the cached slice when {@code buffer} and {@code offset} match, or creates and caches a new one. */
+    /** Returns the cached slice when {@code buffer}, {@code offset}, and {@code blockSize} match, or creates and caches a new one. */
     public GpuBufferSlice get(GpuBuffer buffer, int offset, int blockSize) {
         GpuBufferSlice cached = this.lastSlice;
-        if (cached != null && cached.buffer() == buffer && cached.offset() == (long) offset) {
+        if (cached != null && cached.buffer() == buffer && cached.offset() == (long) offset && cached.length() == (long) blockSize) {
             return cached;
         }
         GpuBufferSlice fresh;

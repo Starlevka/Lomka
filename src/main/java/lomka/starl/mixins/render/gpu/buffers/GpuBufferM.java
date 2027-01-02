@@ -43,13 +43,25 @@ public abstract class GpuBufferM {
      */
     @Overwrite
     public GpuBufferSlice slice() {
-        if (this.lomka$fullSlice == null) {
-            //? if >=1.21.11 {
-            this.lomka$fullSlice = new GpuBufferSlice((GpuBuffer) (Object) this, 0L, this.size());
-            //?} else {
-            /*this.lomka$fullSlice = new GpuBufferSlice((GpuBuffer) (Object) this, 0, (int) this.size());
-            *///?}
+        //? if >=1.21.11 {
+        GpuBufferSlice cached = this.lomka$fullSlice;
+        if (cached == null) {
+            this.lomka$fullSlice = cached = new GpuBufferSlice((GpuBuffer) (Object) this, 0L, this.size());
         }
-        return this.lomka$fullSlice;
+        return cached;
+        //?} else if >=1.21.9 {
+        /*GpuBufferSlice cached = this.lomka$fullSlice;
+        if (cached == null) {
+            this.lomka$fullSlice = cached = new GpuBufferSlice((GpuBuffer) (Object) this, 0, this.size());
+        }
+        return cached;*/
+        //?} else {
+        /*int size = this.size();
+        GpuBufferSlice cached = this.lomka$fullSlice;
+        if (cached == null || cached.length() != size) {
+            this.lomka$fullSlice = cached = new GpuBufferSlice((GpuBuffer) (Object) this, 0, size);
+        }
+        return cached;*/
+        //?}
     }
 }

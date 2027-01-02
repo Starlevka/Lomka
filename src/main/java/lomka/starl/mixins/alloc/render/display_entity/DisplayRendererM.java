@@ -19,12 +19,17 @@
 
 package lomka.starl.mixins.alloc.render.display_entity;
 
+//? if >=1.21.4 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//?} else {
+/*import org.spongepowered.asm.mixin.injection.Redirect;*/
+//?}
 import net.minecraft.client.renderer.entity.DisplayRenderer;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(DisplayRenderer.class)
 public abstract class DisplayRendererM {
@@ -49,7 +54,7 @@ public abstract class DisplayRendererM {
     private Quaternionf lomka$reuseOrientation() {
         return lomka$SCRATCH_ORIENTATION.get();
     }
-    *///? } else if <1.21.9 {
+    *///? } else if <1.21.4 {
     /*@Redirect(
             method = "render",
             at = @At(value = "NEW", target = "org/joml/Quaternionf")
@@ -57,12 +62,20 @@ public abstract class DisplayRendererM {
     private Quaternionf lomka$reuseOrientation() {
         return lomka$SCRATCH_ORIENTATION.get();
     }
-    *///? } else {
-    @Redirect(
-            method = "submit",
-            at = @At(value = "NEW", target = "org/joml/Quaternionf")
+    *///? } else if <1.21.9 {
+    /*@WrapOperation(
+            method = "render",
+            at = @At(value = "NEW", target = "()Lorg/joml/Quaternionf;")
     )
-    private Quaternionf lomka$reuseOrientation() {
+    private Quaternionf lomka$reuseOrientation(Operation<Quaternionf> original) {
+        return lomka$SCRATCH_ORIENTATION.get();
+    }
+    *///? } else {
+    @WrapOperation(
+            method = "submit",
+            at = @At(value = "NEW", target = "()Lorg/joml/Quaternionf;")
+    )
+    private Quaternionf lomka$reuseOrientation(Operation<Quaternionf> original) {
         return lomka$SCRATCH_ORIENTATION.get();
     }
     //?}

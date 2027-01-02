@@ -30,7 +30,7 @@ import com.mojang.blaze3d.vulkan.VulkanGpuBuffer;
 //?}
 import java.nio.ByteBuffer;
 import lomka.starl.common.render.gpu.IPersistentGlBuffer;
-import lomka.starl.common.render.gpu.vulkan.ScratchVulkan;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.util.vma.Vma;
 import org.lwjgl.vulkan.VK10;
@@ -50,14 +50,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(VulkanGpuBuffer.Direct.class)
 public abstract class VulkanGpuBufferM extends VulkanGpuBuffer implements IPersistentGlBuffer {
 
-    @Unique private static final long LOMKA$MAP_PTR_SCRATCH = ScratchVulkan.allocPointerScratch();
-
     @Shadow private boolean closed;
     @Shadow @Final protected VulkanDevice device;
     @Shadow @Final private long vmaAllocation;
 
     @Unique private volatile long lomka$mappedPtr;
-    @Unique private ByteBuffer lomka$mappedBuffer;
+    @Unique private volatile ByteBuffer lomka$mappedBuffer;
 
     protected VulkanGpuBufferM(long vkBuffer, int usage, long size) {
         super(vkBuffer, usage, size);
@@ -80,18 +78,30 @@ public abstract class VulkanGpuBufferM extends VulkanGpuBuffer implements IPersi
         if (size <= 0L || size > Integer.MAX_VALUE) {
             return null;
         }
-        if (Vma.nvmaMapMemory(this.device.vma(), this.vmaAllocation, LOMKA$MAP_PTR_SCRATCH) != VK10.VK_SUCCESS) {
-            return null;
+        synchronized (this) {
+            if (this.closed) {
+                return null;
+            }
+            buf = this.lomka$mappedBuffer;
+            if (buf != null) {
+                return buf;
+            }
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                long pAddr = stack.nmalloc(8, 8);
+                if (Vma.nvmaMapMemory(this.device.vma(), this.vmaAllocation, pAddr) != VK10.VK_SUCCESS) {
+                    return null;
+                }
+                long ptr = MemoryUtil.memGetAddress(pAddr);
+                if (ptr == 0L) {
+                    Vma.nvmaUnmapMemory(this.device.vma(), this.vmaAllocation);
+                    return null;
+                }
+                buf = MemoryUtil.memByteBuffer(ptr, (int) size);
+                this.lomka$mappedPtr = ptr;
+                this.lomka$mappedBuffer = buf;
+                return buf;
+            }
         }
-        long ptr = MemoryUtil.memGetAddress(LOMKA$MAP_PTR_SCRATCH);
-        if (ptr == 0L) {
-            Vma.nvmaUnmapMemory(this.device.vma(), this.vmaAllocation);
-            return null;
-        }
-        buf = MemoryUtil.memByteBuffer(ptr, (int) size);
-        this.lomka$mappedPtr = ptr;
-        this.lomka$mappedBuffer = buf;
-        return buf;
     }
 
     @Override
@@ -102,16 +112,20 @@ public abstract class VulkanGpuBufferM extends VulkanGpuBuffer implements IPersi
 
     @Inject(method = "close", at = @At("HEAD"))
     private void lomka$clearPersistentOnClose(CallbackInfo ci) {
-        this.lomka$mappedBuffer = null;
+        synchronized (this) {
+            this.lomka$mappedBuffer = null;
+        }
     }
 
     @Inject(method = "destroy", at = @At("HEAD"))
     private void lomka$unmapBeforeDestroy(CallbackInfo ci) {
-        long ptr = this.lomka$mappedPtr;
-        if (ptr != 0L) {
-            this.lomka$mappedPtr = 0L;
-            this.lomka$mappedBuffer = null;
-            Vma.nvmaUnmapMemory(this.device.vma(), this.vmaAllocation);
+        synchronized (this) {
+            long ptr = this.lomka$mappedPtr;
+            if (ptr != 0L) {
+                this.lomka$mappedPtr = 0L;
+                this.lomka$mappedBuffer = null;
+                Vma.nvmaUnmapMemory(this.device.vma(), this.vmaAllocation);
+            }
         }
     }
 }

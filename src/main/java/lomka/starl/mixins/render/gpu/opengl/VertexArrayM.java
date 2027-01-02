@@ -45,11 +45,20 @@ public abstract class VertexArrayM {
     // glBindVertexBuffer calls are skipped without shadowing superclass vertexArrayId.
     @Inject(
         method = "bind",
+        //? if >=26.4 {
+        /*at = @At(
+            value = "INVOKE",
+            target = "Lorg/lwjgl/opengl/GL33C;glBindVertexArray(I)V",
+            remap = false,
+            shift = At.Shift.AFTER
+        ),*/
+        //?} else {
         at = @At(
             value = "INVOKE",
             target = "Lcom/mojang/renderpearl/backend/opengl/GlStateManager;_glBindVertexArray(I)V",
             shift = At.Shift.AFTER
         ),
+        //?}
         cancellable = true
     )
     private void lomka$bindCached(final @Nullable GpuBufferSlice[] vertexBuffers, final CallbackInfo ci) {
@@ -57,9 +66,10 @@ public abstract class VertexArrayM {
         int[] strides = this.strides;
         GlBuffer[] lastBuffers = this.lomka$lastBuffers;
         if (lastBuffers == null) {
-            this.lomka$lastBuffers = lastBuffers = new GlBuffer[16];
-            this.lomka$lastOffsets = new long[16];
-            this.lomka$lastStrides = new int[16];
+            int maxSlots = strides.length;
+            this.lomka$lastBuffers = lastBuffers = new GlBuffer[maxSlots];
+            this.lomka$lastOffsets = new long[maxSlots];
+            this.lomka$lastStrides = new int[maxSlots];
         }
         long[] lastOffsets = this.lomka$lastOffsets;
         int[] lastStrides = this.lomka$lastStrides;
