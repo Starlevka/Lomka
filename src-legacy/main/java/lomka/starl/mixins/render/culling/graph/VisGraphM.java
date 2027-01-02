@@ -22,6 +22,7 @@
 package lomka.starl.mixins.render.culling.graph;
 
 import java.util.BitSet;
+import lomka.starl.common.render.culling.VisGraphFloodFill;
 import net.minecraft.client.renderer.chunk.SetVisibility;
 import net.minecraft.client.renderer.chunk.VisGraph;
 import net.minecraft.util.EnumFacing;
@@ -33,8 +34,8 @@ import org.spongepowered.asm.mixin.Unique;
 
 /**
  * Replaces boxed {@code ArrayDeque<Integer>} and {@code EnumSet<EnumFacing>} allocations in
- * {@link VisGraph#computeVisibility()} with a primitive {@code int[4096]} BFS queue and a 6-bit
- * facing bitmask.
+ * {@link VisGraph#computeVisibility()} with a reusable primitive {@code int[4096]} BFS queue and
+ * bitmask tracking in {@link VisGraphFloodFill}.
  */
 @Mixin(VisGraph.class)
 public class VisGraphM {
@@ -62,7 +63,7 @@ public class VisGraphM {
 
     /**
      * @author Starlev
-     * @reason Avoids boxing, EnumSet, and ArrayDeque allocations during chunk visibility flood-fill.
+     * @reason Reuses a per-thread primitive BFS queue, skips already-set face pairs, and exits early once all 21 pairs are visible.
      */
     @Overwrite
     public SetVisibility computeVisibility() {
@@ -73,107 +74,36 @@ public class VisGraphM {
         } else if (this.empty == 0) {
             visibility.setAllVisible(false);
         } else {
+            int[] queue = VisGraphFloodFill.SCRATCH_QUEUE.get();
+            long appliedPairs = 0L;
             for (int edgeIndex : INDEX_OF_EDGES) {
                 if (!this.bitSet.get(edgeIndex)) {
-                    int mask = this.lomka$floodFillMask(edgeIndex);
-                    if (mask != 0) {
-                        for (int a = 0; a < 6; a++) {
-                            if ((mask & (1 << a)) != 0) {
-                                EnumFacing da = LOMKA_FACINGS[a];
-                                for (int b = a; b < 6; b++) {
-                                    if ((mask & (1 << b)) != 0) {
-                                        visibility.setVisible(da, LOMKA_FACINGS[b], true);
-                                    }
-                                }
+                    int mask = VisGraphFloodFill.floodFillMask(this.bitSet, edgeIndex, queue);
+                    if (mask == 0x3F) {
+                        visibility.setAllVisible(true);
+                        return visibility;
+                    }
+                    for (int m1 = mask; m1 != 0; m1 &= m1 - 1) {
+                        int o1 = Integer.numberOfTrailingZeros(m1);
+                        EnumFacing d1 = LOMKA_FACINGS[o1];
+                        int row = o1 * 6;
+                        for (int m2 = m1; m2 != 0; m2 &= m2 - 1) {
+                            int o2 = Integer.numberOfTrailingZeros(m2);
+                            long pairBit = 1L << (row + o2);
+                            if ((appliedPairs & pairBit) == 0L) {
+                                appliedPairs |= pairBit;
+                                visibility.setVisible(d1, LOMKA_FACINGS[o2], true);
                             }
                         }
+                    }
+                    if (appliedPairs == VisGraphFloodFill.ALL_21_PAIRS) {
+                        return visibility;
                     }
                 }
             }
         }
 
         return visibility;
-    }
-
-    @Unique
-    private int lomka$floodFillMask(int startIndex) {
-        int[] queue = new int[4096];
-        int head = 0;
-        int tail = 0;
-
-        this.bitSet.set(startIndex, true);
-        queue[tail++] = startIndex;
-
-        int mask = 0;
-        while (head < tail) {
-            int pos = queue[head++];
-            int x = pos & 15;
-            int y = (pos >> 8) & 15;
-            int z = (pos >> 4) & 15;
-
-            if (x == 0) {
-                mask |= 1 << 4;
-            } else if (x == 15) {
-                mask |= 1 << 5;
-            }
-
-            if (y == 0) {
-                mask |= 1 << 0;
-            } else if (y == 15) {
-                mask |= 1 << 1;
-            }
-
-            if (z == 0) {
-                mask |= 1 << 2;
-            } else if (z == 15) {
-                mask |= 1 << 3;
-            }
-
-            if (y > 0) {
-                int n = pos - 256;
-                if (!this.bitSet.get(n)) {
-                    this.bitSet.set(n, true);
-                    queue[tail++] = n;
-                }
-            }
-            if (y < 15) {
-                int n = pos + 256;
-                if (!this.bitSet.get(n)) {
-                    this.bitSet.set(n, true);
-                    queue[tail++] = n;
-                }
-            }
-            if (z > 0) {
-                int n = pos - 16;
-                if (!this.bitSet.get(n)) {
-                    this.bitSet.set(n, true);
-                    queue[tail++] = n;
-                }
-            }
-            if (z < 15) {
-                int n = pos + 16;
-                if (!this.bitSet.get(n)) {
-                    this.bitSet.set(n, true);
-                    queue[tail++] = n;
-                }
-            }
-            if (x > 0) {
-                int n = pos - 1;
-                if (!this.bitSet.get(n)) {
-                    this.bitSet.set(n, true);
-                    queue[tail++] = n;
-                }
-            }
-            if (x < 15) {
-                int n = pos + 1;
-                if (!this.bitSet.get(n)) {
-                    this.bitSet.set(n, true);
-                    queue[tail++] = n;
-                }
-            }
-        }
-
-        return mask;
     }
 }
 //$ end

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -70,11 +71,24 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 	private static final String CONFIG_PATH = "lomka-mixins.properties";
 	private static final String WIKI_URL = " https://github.com/Starlevka/Lomka/wiki/Mixin-Configuration-Legacy";
 	private static final String MIXIN_PREFIX = "lomka.starl.mixins.";
+	private static final String WORLD_REMOVE_MIXIN = MIXIN_PREFIX + "bugfix.world_remove.WorldM";
+	private static final boolean SARCIO_LOADED = hasSarcio();
 
 	private static volatile Properties options = new Properties();
 
+	private static boolean hasSarcio() {
+		try {
+			return FabricLoader.getInstance().isModLoaded("sarcio");
+		} catch (Throwable ignored) {
+			return false;
+		}
+	}
+
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+		if (SARCIO_LOADED && WORLD_REMOVE_MIXIN.equals(mixinClassName)) {
+			return false;
+		}
 		Properties startup = options;
         // These properties are owned by the plugin and never have a defaults chain.
         return startup.isEmpty() || LomkaMixinConfig.isEnabled(mixinClassName, startup);
@@ -241,6 +255,9 @@ public final class LomkaMixinPlugin implements IMixinConfigPlugin {
 	@Override
 	public void onLoad(String configPath) {
 		lomka$loadOptions();
+		if (SARCIO_LOADED) {
+			LOGGER.info("Detected Sarcio; disabling bugfix.world_remove.WorldM to avoid List#removeAll redirect conflict");
+		}
 	}
 
 	@Override

@@ -57,20 +57,19 @@ public abstract class AxisAlignedBBM {
 
 	/**
 	 * @author Starlev
-	 * @reason Removes up to six {@code Vec3d} allocations per ray trace by keeping the candidate
-	 * 		   point in locals; the face-selection order and the strict-closer comparison are unchanged.
+	 * @reason Removes up to six {@code Vec3d} allocations per ray trace, groups axis epsilon checks with
+	 * 		   one reciprocal per axis, and tracks monotonic {@code t} instead of squared distance.
 	 */
 	@Overwrite
 	public RayTraceResult calculateIntercept(Vec3d start, Vec3d end) {
-		double dx = end.x - start.x;
-		double dy = end.y - start.y;
-		double dz = end.z - start.z;
+		double sx = start.x;
+		double sy = start.y;
+		double sz = start.z;
+		double dx = end.x - sx;
+		double dy = end.y - sy;
+		double dz = end.z - sz;
 
-		boolean found = false;
-		double bestX  = 0.0D;
-		double bestY  = 0.0D;
-		double bestZ  = 0.0D;
-		double bestSq = 0.0D;
+		double bestT = 2.0D;
 		EnumFacing bestFacing = null;
 
 		double minX = this.minX;
@@ -80,146 +79,78 @@ public abstract class AxisAlignedBBM {
 		double maxY = this.maxY;
 		double maxZ = this.maxZ;
 
-		// WEST
+		// X: WEST then EAST
 		if (dx * dx >= AXIS_EPSILON) {
-			double t = (minX - start.x) / dx;
+			double invDx = 1.0D / dx;
+			double t = (minX - sx) * invDx;
 			if (t >= 0.0D && t <= 1.0D) {
-				double px = start.x + dx * t;
-				double py = start.y + dy * t;
-				double pz = start.z + dz * t;
+				double py = sy + dy * t;
+				double pz = sz + dz * t;
 				if (py >= minY && py <= maxY && pz >= minZ && pz <= maxZ) {
-					found = true;
-					bestX = px;
-					bestY = py;
-					bestZ = pz;
-					bestSq = (px - start.x) * (px - start.x) + (py - start.y) * (py - start.y)
-							+ (pz - start.z) * (pz - start.z);
+					bestT = t;
 					bestFacing = EnumFacing.WEST;
 				}
 			}
-		}
-
-		// EAST
-		if (dx * dx >= AXIS_EPSILON) {
-			double t = (maxX - start.x) / dx;
-			if (t >= 0.0D && t <= 1.0D) {
-				double px = start.x + dx * t;
-				double py = start.y + dy * t;
-				double pz = start.z + dz * t;
+			t = (maxX - sx) * invDx;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
+				double py = sy + dy * t;
+				double pz = sz + dz * t;
 				if (py >= minY && py <= maxY && pz >= minZ && pz <= maxZ) {
-					double px0 = px - start.x;
-					double py0 = py - start.y;
-					double pz0 = pz - start.z;
-					double sq = px0 * px0 + py0 * py0 + pz0 * pz0;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						bestFacing = EnumFacing.EAST;
-					}
+					bestT = t;
+					bestFacing = EnumFacing.EAST;
 				}
 			}
 		}
 
-		// DOWN
+		// Y: DOWN then UP
 		if (dy * dy >= AXIS_EPSILON) {
-			double t = (minY - start.y) / dy;
-			if (t >= 0.0D && t <= 1.0D) {
-				double px = start.x + dx * t;
-				double py = start.y + dy * t;
-				double pz = start.z + dz * t;
+			double invDy = 1.0D / dy;
+			double t = (minY - sy) * invDy;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
+				double px = sx + dx * t;
+				double pz = sz + dz * t;
 				if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) {
-					double px0 = px - start.x;
-					double py0 = py - start.y;
-					double pz0 = pz - start.z;
-					double sq = px0 * px0 + py0 * py0 + pz0 * pz0;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						bestFacing = EnumFacing.DOWN;
-					}
+					bestT = t;
+					bestFacing = EnumFacing.DOWN;
 				}
 			}
-		}
-
-		// UP
-		if (dy * dy >= AXIS_EPSILON) {
-			double t = (maxY - start.y) / dy;
-			if (t >= 0.0D && t <= 1.0D) {
-				double px = start.x + dx * t;
-				double py = start.y + dy * t;
-				double pz = start.z + dz * t;
+			t = (maxY - sy) * invDy;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
+				double px = sx + dx * t;
+				double pz = sz + dz * t;
 				if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) {
-					double px0 = px - start.x;
-					double py0 = py - start.y;
-					double pz0 = pz - start.z;
-					double sq = px0 * px0 + py0 * py0 + pz0 * pz0;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						bestFacing = EnumFacing.UP;
-					}
+					bestT = t;
+					bestFacing = EnumFacing.UP;
 				}
 			}
 		}
 
-		// NORTH
+		// Z: NORTH then SOUTH
 		if (dz * dz >= AXIS_EPSILON) {
-			double t = (minZ - start.z) / dz;
-			if (t >= 0.0D && t <= 1.0D) {
-				double px = start.x + dx * t;
-				double py = start.y + dy * t;
-				double pz = start.z + dz * t;
+			double invDz = 1.0D / dz;
+			double t = (minZ - sz) * invDz;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
+				double px = sx + dx * t;
+				double py = sy + dy * t;
 				if (px >= minX && px <= maxX && py >= minY && py <= maxY) {
-					double px0 = px - start.x;
-					double py0 = py - start.y;
-					double pz0 = pz - start.z;
-					double sq = px0 * px0 + py0 * py0 + pz0 * pz0;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						bestFacing = EnumFacing.NORTH;
-					}
+					bestT = t;
+					bestFacing = EnumFacing.NORTH;
+				}
+			}
+			t = (maxZ - sz) * invDz;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
+				double px = sx + dx * t;
+				double py = sy + dy * t;
+				if (px >= minX && px <= maxX && py >= minY && py <= maxY) {
+					bestT = t;
+					bestFacing = EnumFacing.SOUTH;
 				}
 			}
 		}
 
-		// SOUTH
-		if (dz * dz >= AXIS_EPSILON) {
-			double t = (maxZ - start.z) / dz;
-			if (t >= 0.0D && t <= 1.0D) {
-				double px = start.x + dx * t;
-				double py = start.y + dy * t;
-				double pz = start.z + dz * t;
-				if (px >= minX && px <= maxX && py >= minY && py <= maxY) {
-					double px0 = px - start.x;
-					double py0 = py - start.y;
-					double pz0 = pz - start.z;
-					double sq = px0 * px0 + py0 * py0 + pz0 * pz0;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						bestFacing = EnumFacing.SOUTH;
-					}
-				}
-			}
-		}
-
-		return found ? new RayTraceResult(new Vec3d(bestX, bestY, bestZ), bestFacing) : null;
+		return bestFacing != null
+			? new RayTraceResult(new Vec3d(sx + dx * bestT, sy + dy * bestT, sz + dz * bestT), bestFacing)
+			: null;
 	}
 }
 //$ end

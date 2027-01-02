@@ -1,5 +1,3 @@
-//$ if >=1.8
-
 /*
  * This file is part of Lomka (https://github.com/Starlevka/Lomka)
  * Copyright (C) 2026 Starlev (a.k.a. Starlevka) and contributors
@@ -19,23 +17,23 @@
  * SPDX-License-Identifier: LGPL-3.0-only
  */
 
-package lomka.starl.mixins.math.fast_geom;
+package lomka.starl.mixins.thirdparty.vmp;
 
-import lomka.starl.common.math.fast_geom.DirectionTables;
-import net.minecraft.util.math.Direction;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(Direction.class)
-public abstract class DirectionM {
+/**
+ * Replaces LWJGL2 {@code Sys.getTime() * 1000L / Sys.getTimerResolution()} JNI calls in
+ * {@code Minecraft.getSystemTime()} with {@code System.nanoTime() / 1_000_000L}.
+ */
+@Mixin(Minecraft.class)
+public abstract class MinecraftM {
 
-    /**
-     * @author Starlev
-     * @reason Replaces the axis and direction switches with one flat lookup-table load.
-     */
-    @Overwrite
-    public Direction clockwise(Direction.Axis axis) {
-        return DirectionTables.CLOCKWISE[axis.ordinal() * 6 + ((Direction) (Object) this).ordinal()];
+    @Inject(method = "getSystemTime", at = @At("HEAD"), cancellable = true)
+    private static void lomka$fastSystemTime(CallbackInfoReturnable<Long> cir) {
+        cir.setReturnValue(System.nanoTime() / 1000000L);
     }
 }
-//$ end

@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lomka.starl.common.render.model.CompiledItemOverrides;
+import lomka.starl.common.render.model.ItemOverrideEval;
 import net.minecraft.client.resource.model.ItemOverride;
 import net.minecraft.client.resource.model.ItemOverrides;
 import net.minecraft.entity.living.LivingEntity;
@@ -97,63 +98,10 @@ public abstract class ItemOverridesM {
             }
             result = compiled.lookupCached(values, missingMask, propCount);
         } else {
-            result = lomka$evalFlat(compiled, item, stack, world, entity);
+            result = ItemOverrideEval.evalFlat(compiled, item, stack, world, entity);
         }
 
         cir.setReturnValue(result == CompiledItemOverrides.NO_MATCH ? null : (Identifier) result);
-    }
-
-    @Unique
-    private static Object lomka$evalFlat(
-            CompiledItemOverrides compiled,
-            Item item,
-            ItemStack stack,
-            World world,
-            LivingEntity entity) {
-        Object[] props = compiled.properties;
-        float[] values = props.length > 0 ? CompiledItemOverrides.acquireScratch(props.length) : null;
-        long evaluatedMask = 0L;
-        long missingMask = 0L;
-        int[] offsets = compiled.overrideOffsets;
-        int[] pIdx = compiled.flatPropIdx;
-        float[] thr = compiled.flatThresholds;
-        Object[] models = compiled.overrideModels;
-        int overrideCount = models.length;
-        for (int i = 0; i < overrideCount; i++) {
-            int start = offsets[i];
-            int end = offsets[i + 1];
-            boolean ok = true;
-            for (int j = start; j < end; j++) {
-                int p = pIdx[j];
-                long bit = 1L << p;
-                float v;
-                if ((evaluatedMask & bit) == 0L) {
-                    evaluatedMask |= bit;
-                    ItemProperty getter = item.getProperty((Identifier) props[p]);
-                    if (getter == null) {
-                        missingMask |= bit;
-                        ok = false;
-                        break;
-                    }
-                    v = getter.apply(stack, world, entity);
-                    values[p] = v;
-                } else {
-                    if ((missingMask & bit) != 0L) {
-                        ok = false;
-                        break;
-                    }
-                    v = values[p];
-                }
-                if (v < thr[j]) {
-                    ok = false;
-                    break;
-                }
-            }
-            if (ok) {
-                return models[i];
-            }
-        }
-        return CompiledItemOverrides.NO_MATCH;
     }
 
     @Unique

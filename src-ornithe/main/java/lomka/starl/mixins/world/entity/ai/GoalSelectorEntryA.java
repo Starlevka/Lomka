@@ -1,5 +1,4 @@
 //$ if >=1.8
-
 /*
  * This file is part of Lomka (https://github.com/Starlevka/Lomka)
  * Copyright (C) 2026 Starlev (a.k.a. Starlevka) and contributors
@@ -19,21 +18,21 @@
  * SPDX-License-Identifier: LGPL-3.0-only
  */
 
-package lomka.starl.common.math.fast_geom;
+package lomka.starl.mixins.world.entity.ai;
 
-import net.minecraft.util.math.Direction;
+import net.minecraft.entity.ai.goal.Goal;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Flat lookup table for {@link Direction#clockwise(Direction.Axis)}. */
-public final class DirectionTables {
+/** Accessor for package-private GoalSelector$Entry fields in Feather mappings. */
+@Mixin(targets = "net.minecraft.entity.ai.goal.GoalSelector$Entry")
+public interface GoalSelectorEntryA {
 
-    /** Axis order X/Y/Z, direction order DOWN/UP/NORTH/SOUTH/WEST/EAST. */
-    public static final Direction[] CLOCKWISE = {
-        /* X */ Direction.SOUTH, Direction.NORTH, Direction.DOWN,  Direction.UP,    Direction.WEST,  Direction.EAST,
-        /* Y */ Direction.DOWN,  Direction.UP,    Direction.EAST,  Direction.WEST,  Direction.NORTH, Direction.SOUTH,
-        /* Z */ Direction.WEST,  Direction.EAST,  Direction.NORTH, Direction.SOUTH, Direction.UP,    Direction.DOWN
-    };
-
-    private DirectionTables() {
-    }
+    @Accessor("goal") Goal lomka$goal();
+    @Accessor("priority") int lomka$priority();
+    //$ if >=1.12
+    @Accessor("running") boolean lomka$isRunning();
+    @Accessor("running") void lomka$setRunning(boolean running);
+    //$ end
 }
 //$ end

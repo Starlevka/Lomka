@@ -131,26 +131,20 @@ public abstract class AxisAlignedBB_LegacyM {
 
 	/**
 	 * @author Starlev
-	 * @reason Removes up to six {@code Vec3} allocations per ray trace by keeping every candidate
-	 * 		   point in locals. Plane order, the strict-closer comparison and the result object are
-	 * 		   unchanged, so the returned position and side are the ones vanilla would return.
+	 * @reason Removes up to six {@code Vec3} allocations per ray trace, groups axis epsilon checks with
+	 * 		   one reciprocal per axis, and tracks monotonic {@code t} instead of squared distance.
 	 */
 	@Overwrite
 	public MovingObjectPosition calculateIntercept(Vec3 start, Vec3 end) {
-		double dx = end.xCoord - start.xCoord;
-		double dy = end.yCoord - start.yCoord;
-		double dz = end.zCoord - start.zCoord;
-
-		boolean found = false;
-		double bestX  = 0.0D;
-		double bestY  = 0.0D;
-		double bestZ  = 0.0D;
-		double bestSq = 0.0D;
-		int plane = -1;
-
 		double sx = start.xCoord;
 		double sy = start.yCoord;
 		double sz = start.zCoord;
+		double dx = end.xCoord - sx;
+		double dy = end.yCoord - sy;
+		double dz = end.zCoord - sz;
+
+		double bestT = 2.0D;
+		int plane = -1;
 
 		// The bounds are public on 1.7.10 / 1.8.9 (they are protected only from 1.12 on), so they
 		// are read through the target cast instead of through a @Shadow pair.
@@ -162,148 +156,82 @@ public abstract class AxisAlignedBB_LegacyM {
 		double maxY = self.maxY;
 		double maxZ = self.maxZ;
 
-		// minX - the first candidate is taken unconditionally, as both vanilla bodies do.
+		// X: minX then maxX
 		if (dx * dx >= AXIS_EPSILON) {
-			double t = (minX - sx) / dx;
+			double invDx = 1.0D / dx;
+			double t = (minX - sx) * invDx;
 			if (t >= 0.0D && t <= 1.0D) {
-				double px = sx + dx * t;
 				double py = sy + dy * t;
 				double pz = sz + dz * t;
 				if (py >= minY && py <= maxY && pz >= minZ && pz <= maxZ) {
-					found = true;
-					bestX = px;
-					bestY = py;
-					bestZ = pz;
-					bestSq = (px - sx) * (px - sx) + (py - sy) * (py - sy) + (pz - sz) * (pz - sz);
+					bestT = t;
 					plane = MIN_X;
 				}
 			}
-		}
-
-		// maxX
-		if (dx * dx >= AXIS_EPSILON) {
-			double t = (maxX - sx) / dx;
-			if (t >= 0.0D && t <= 1.0D) {
-				double px = sx + dx * t;
+			t = (maxX - sx) * invDx;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
 				double py = sy + dy * t;
 				double pz = sz + dz * t;
 				if (py >= minY && py <= maxY && pz >= minZ && pz <= maxZ) {
-					double ax = px - sx;
-					double ay = py - sy;
-					double az = pz - sz;
-					double sq = ax * ax + ay * ay + az * az;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						plane = MAX_X;
-					}
+					bestT = t;
+					plane = MAX_X;
 				}
 			}
 		}
 
-		// minY
+		// Y: minY then maxY
 		if (dy * dy >= AXIS_EPSILON) {
-			double t = (minY - sy) / dy;
-			if (t >= 0.0D && t <= 1.0D) {
+			double invDy = 1.0D / dy;
+			double t = (minY - sy) * invDy;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
 				double px = sx + dx * t;
-				double py = sy + dy * t;
 				double pz = sz + dz * t;
 				if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) {
-					double ax = px - sx;
-					double ay = py - sy;
-					double az = pz - sz;
-					double sq = ax * ax + ay * ay + az * az;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						plane = MIN_Y;
-					}
+					bestT = t;
+					plane = MIN_Y;
 				}
 			}
-		}
-
-		// maxY
-		if (dy * dy >= AXIS_EPSILON) {
-			double t = (maxY - sy) / dy;
-			if (t >= 0.0D && t <= 1.0D) {
+			t = (maxY - sy) * invDy;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
 				double px = sx + dx * t;
-				double py = sy + dy * t;
 				double pz = sz + dz * t;
 				if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) {
-					double ax = px - sx;
-					double ay = py - sy;
-					double az = pz - sz;
-					double sq = ax * ax + ay * ay + az * az;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						plane = MAX_Y;
-					}
+					bestT = t;
+					plane = MAX_Y;
 				}
 			}
 		}
 
-		// minZ
+		// Z: minZ then maxZ
 		if (dz * dz >= AXIS_EPSILON) {
-			double t = (minZ - sz) / dz;
-			if (t >= 0.0D && t <= 1.0D) {
+			double invDz = 1.0D / dz;
+			double t = (minZ - sz) * invDz;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
 				double px = sx + dx * t;
 				double py = sy + dy * t;
-				double pz = sz + dz * t;
 				if (px >= minX && px <= maxX && py >= minY && py <= maxY) {
-					double ax = px - sx;
-					double ay = py - sy;
-					double az = pz - sz;
-					double sq = ax * ax + ay * ay + az * az;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						plane = MIN_Z;
-					}
+					bestT = t;
+					plane = MIN_Z;
 				}
 			}
-		}
-
-		// maxZ
-		if (dz * dz >= AXIS_EPSILON) {
-			double t = (maxZ - sz) / dz;
-			if (t >= 0.0D && t <= 1.0D) {
+			t = (maxZ - sz) * invDz;
+			if (t >= 0.0D && t <= 1.0D && t < bestT) {
 				double px = sx + dx * t;
 				double py = sy + dy * t;
-				double pz = sz + dz * t;
 				if (px >= minX && px <= maxX && py >= minY && py <= maxY) {
-					double ax = px - sx;
-					double ay = py - sy;
-					double az = pz - sz;
-					double sq = ax * ax + ay * ay + az * az;
-					if (!found || sq < bestSq) {
-						found = true;
-						bestX = px;
-						bestY = py;
-						bestZ = pz;
-						bestSq = sq;
-						plane = MAX_Z;
-					}
+					bestT = t;
+					plane = MAX_Z;
 				}
 			}
 		}
 
-		if (!found) {
+		if (plane < 0) {
 			return null;
 		}
 
+		double bestX = sx + dx * bestT;
+		double bestY = sy + dy * bestT;
+		double bestZ = sz + dz * bestT;
 //$ if >=1.8
 		return new MovingObjectPosition(new Vec3(bestX, bestY, bestZ), lomka$facing(plane));
 //$ else
