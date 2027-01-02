@@ -24,10 +24,9 @@ import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import com.mojang.blaze3d.audio.Library;
+import lomka.starl.common.audio.EmptyStream;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.client.sounds.ChannelAccess;
@@ -43,18 +42,20 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Keeps a small pool of pre-acquired channel handles so playing a sound no longer blocks on the sound executor. */
+/** Keeps a small pool of pre-acquired channel handles sized to the active {@link Library} limits. */
 @Mixin(SoundEngine.class)
 public abstract class SoundEngineM {
 
-    /** Vanilla derives its channel pool limits from the device source count, and the streaming pool never exceeds {@code clamp(sqrt(sources), 2, 8)} sources. */
-    @Unique @Final private static final int LOMKA$STREAMING_CAP = 3;
-    @Unique @Final private static final int LOMKA$STATIC_CAP = 16;
+    @Unique @Final private static final int LOMKA$MAX_STREAMING_CAP = 3;
+    @Unique @Final private static final int LOMKA$MAX_STATIC_CAP = 16;
     @Unique @Final private static final int LOMKA$STREAMING = 1;
 
-    @Unique private Queue<ChannelHandle>[] lomka$pooled;
-    @Unique private AtomicInteger[] lomka$acquiring;
-    @Unique private AtomicInteger[] lomka$pooledCount;
+    @Shadow @Final private Library library;
+
+    @Unique private volatile Queue<ChannelHandle>[] lomka$pooled;
+    @Unique private volatile AtomicInteger[] lomka$acquiring;
+    @Unique private volatile AtomicInteger[] lomka$pooledCount;
+    @Unique private volatile int[] lomka$caps;
 
     @Unique
     private void lomka$ensurePools() {
@@ -65,6 +66,63 @@ public abstract class SoundEngineM {
         }
     }
 
+    @Unique
+    private int lomka$capFor(int index) {
+        int[] caps = this.lomka$caps;
+        if (caps == null) {
+            int staticMax = 0;
+            int streamingMax = 0;
+            try {
+                //? if >=26.4 {
+                /*net.minecraft.client.gui.components.debug.DebugFact fact = new net.minecraft.client.gui.components.debug.DebugFact();
+                this.library.getChannelDebugString(fact);
+                String debug = fact.result().getString();*/
+                //?} else if >=26.1 {
+                /*String debug = this.library.getChannelDebugString();*/
+                //?} else {
+                String debug = this.library.getDebugString();
+                //?}
+                int firstSlash = debug.indexOf('/');
+                int plus = debug.indexOf('+', firstSlash + 1);
+                int secondSlash = debug.indexOf('/', plus + 1);
+                if (firstSlash >= 0 && plus > firstSlash && secondSlash > plus) {
+                    staticMax = lomka$parseIntAfter(debug, firstSlash + 1);
+                    streamingMax = lomka$parseIntAfter(debug, secondSlash + 1);
+                }
+            } catch (RuntimeException ignored) {
+                return 0;
+            }
+            if (staticMax <= 0 && streamingMax <= 0) {
+                return 0;
+            }
+            caps = new int[]{
+                Math.min(LOMKA$MAX_STATIC_CAP, staticMax / 2),
+                Math.min(LOMKA$MAX_STREAMING_CAP, streamingMax / 2)
+            };
+            this.lomka$caps = caps;
+        }
+        return caps[index];
+    }
+
+    @Unique
+    private static int lomka$parseIntAfter(String text, int start) {
+        int i = start;
+        int len = text.length();
+        while (i < len && text.charAt(i) == ' ') {
+            i++;
+        }
+        int val = 0;
+        while (i < len) {
+            char c = text.charAt(i);
+            if (c < '0' || c > '9') {
+                break;
+            }
+            val = val * 10 + (c - '0');
+            i++;
+        }
+        return val;
+    }
+
     //? if >=1.21.6 {
     @Shadow public abstract SoundEngine.PlayResult play(SoundInstance sound);
     //?} else {
@@ -72,7 +130,7 @@ public abstract class SoundEngineM {
     *///?}
 
     // Replace queuedTickableSounds.stream().filter(SoundInstance::canPlaySound).forEach(this::play)
-    // with a direct indexed loop to avoid per-tick Stream pipeline allocations even when empty.
+    // with an indexed loop and return EmptyStream.instance() so downstream stream calls never hit null.
     @Redirect(
             //? if >=1.21.6 {
             method = "tickInGameSound",
@@ -92,38 +150,7 @@ public abstract class SoundEngineM {
                 this.play(sound);
             }
         }
-        return null;
-    }
-
-    @Redirect(
-            //? if >=1.21.6 {
-            method = "tickInGameSound",
-            //?} else {
-            /*method = "tickNonPaused",
-            *///?}
-            slice = @Slice(
-                    from = @At(value = "FIELD", target = "Lnet/minecraft/client/sounds/SoundEngine;queuedTickableSounds:Ljava/util/List;"),
-                    to = @At(value = "INVOKE", target = "Ljava/util/List;clear()V")
-            ),
-            at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;filter(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;")
-    )
-    private Stream<TickableSoundInstance> lomka$skipQueuedFilter(Stream<TickableSoundInstance> stream, Predicate<? super TickableSoundInstance> predicate) {
-        return null;
-    }
-
-    @Redirect(
-            //? if >=1.21.6 {
-            method = "tickInGameSound",
-            //?} else {
-            /*method = "tickNonPaused",
-            *///?}
-            slice = @Slice(
-                    from = @At(value = "FIELD", target = "Lnet/minecraft/client/sounds/SoundEngine;queuedTickableSounds:Ljava/util/List;"),
-                    to = @At(value = "INVOKE", target = "Ljava/util/List;clear()V")
-            ),
-            at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;forEach(Ljava/util/function/Consumer;)V")
-    )
-    private void lomka$skipQueuedForEach(Stream<TickableSoundInstance> stream, Consumer<? super TickableSoundInstance> action) {
+        return EmptyStream.instance();
     }
 
     @Redirect(
@@ -142,60 +169,50 @@ public abstract class SoundEngineM {
         int index = pool == Library.Pool.STREAMING ? LOMKA$STREAMING : 0;
         ChannelHandle pooled = this.lomka$poll(index);
 
-        /*
-         * Replenish on hits too: refilling only on misses leaves the next burst waiting for the
-         * executor again. A hit avoids that wait while the executor can replenish the pool
-         * faster than playback drains it. Idle pooled handles still occupy device sources and
-         * participate in scheduleTick's state queries. At source saturation, unsuccessful
-         * refill requests add executor work before the ordinary acquisition, so this policy
-         * does not guarantee lower latency than vanilla in that regime.
-         */
-        this.lomka$topUp(channelAccess, pool, index);
-
         if (pooled != null) {
+            this.lomka$topUp(channelAccess, pool, index);
             return CompletableFuture.completedFuture(pooled);
         }
 
+        // On miss/saturation do not issue a redundant refill before the real acquire.
         CompletableFuture<ChannelHandle> requested = channelAccess.createHandle(pool);
-
         return requested.thenApply(handle -> handle != null ? handle : this.lomka$poll(index));
     }
 
     /*
      * Drops the pooled handles: stopAll() has already released every channel they point at, so a
      * leftover entry would hand out a dead handle and silently drop the sound. The in-flight
-     * counters are reset too, because stopAll() shuts the executor down - and with it every
-     * pending acquisition - before the channels are released, so their continuations never run.
+     * counters and cached pool caps are reset too so device changes recompute real limits.
      */
     @Inject(method = "stopAll", at = @At("TAIL"))
     private void lomka$dropPooledHandles(CallbackInfo ci) {
-        if (this.lomka$pooled == null) {
+        this.lomka$caps = null;
+        Queue<ChannelHandle>[] pooled = this.lomka$pooled;
+        if (pooled == null) {
             return;
         }
-        for (Queue<ChannelHandle> queue : this.lomka$pooled) {
+        for (Queue<ChannelHandle> queue : pooled) {
             queue.clear();
         }
-
         for (AtomicInteger acquiring : this.lomka$acquiring) {
             acquiring.set(0);
         }
-
         for (AtomicInteger size : this.lomka$pooledCount) {
             size.set(0);
         }
     }
 
-    /** Schedules at most one acquisition while the pool has drained past half its cap, and never while {@code cap}. */
+    /** Schedules at most one refill while the pool has drained past half its Library-bounded cap. */
     @Unique
     private void lomka$topUp(ChannelAccess channelAccess, Library.Pool pool, int index) {
-        int cap = index == LOMKA$STREAMING ? LOMKA$STREAMING_CAP : LOMKA$STATIC_CAP;
-
-        if (this.lomka$pooledCount[index].get() * 2 >= cap) {
+        int cap = this.lomka$capFor(index);
+        if (cap <= 0 || this.lomka$pooledCount[index].get() * 2 >= cap) {
             return;
         }
 
-        if (this.lomka$acquiring[index].get() < cap) {
-            this.lomka$acquiring[index].incrementAndGet();
+        AtomicInteger acquiring = this.lomka$acquiring[index];
+        if (acquiring.get() < cap) {
+            acquiring.incrementAndGet();
             this.lomka$refill(channelAccess, pool, index);
         }
     }
@@ -203,25 +220,20 @@ public abstract class SoundEngineM {
     @Unique
     private ChannelHandle lomka$poll(int index) {
         ChannelHandle handle = this.lomka$pooled[index].poll();
-
         if (handle != null) {
             this.lomka$pooledCount[index].decrementAndGet();
         }
-
         return handle;
     }
 
     @Unique
     private void lomka$refill(ChannelAccess channelAccess, Library.Pool pool, int index) {
-        @SuppressWarnings("unchecked")
         CompletableFuture<ChannelHandle> pending = channelAccess.createHandle(pool);
-
-        pending.thenAccept(handle -> {
+        pending.whenComplete((handle, error) -> {
             this.lomka$acquiring[index].decrementAndGet();
-
-            if (handle != null) {
-                this.lomka$pooled[index].offer(handle);
+            if (error == null && handle != null) {
                 this.lomka$pooledCount[index].incrementAndGet();
+                this.lomka$pooled[index].offer(handle);
             }
         });
     }

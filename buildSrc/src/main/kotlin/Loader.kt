@@ -126,7 +126,8 @@ sealed class Loader(val id: String) {
 				if (ctx.curseforgeUrl.isNotBlank()) appendLine("modUrl = ${tomlStr(ctx.curseforgeUrl)}")
 				if (ctx.credits.isNotBlank()) appendLine("credits = ${tomlStr(ctx.credits)}")
 				appendLine("description = \"\"\"${ctx.description}\"\"\"")
-				appendLine("logoFile = \"assets/${ctx.modId}/icon.png\"")
+				val iconKey = if (ctx.stonecutter.eval(ctx.currentMcVersion, ">=26.2")) "iconFile" else "logoFile"
+				appendLine("$iconKey = \"assets/${ctx.modId}/icon.png\"")
 				appendLine()
 				appendLine("[[mixins]]")
 				appendLine("config = \"${ctx.modId}.mixins.json\"")

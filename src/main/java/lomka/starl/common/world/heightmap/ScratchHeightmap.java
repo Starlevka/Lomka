@@ -21,9 +21,6 @@ package lomka.starl.common.world.heightmap;
 
 import java.util.Arrays;
 import java.util.Set;
-//? if >=1.18 {
-import lomka.starl.common.chunk.IPalettedContainer;
-//? }
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -53,127 +50,136 @@ public final class ScratchHeightmap {
         ScratchHeightmap scratch = INSTANCE.get();
         IHeightmap[] maps = scratch.maps(requested);
         Heightmap.Types[] tracked = scratch.types(requested);
+        BlockState[] uniforms = null;
         int count = 0;
-        for (Heightmap.Types type : types) {
-            maps[count] = (IHeightmap) chunk.getOrCreateHeightmapUnprimed(type);
-            tracked[count] = type;
-            count++;
-        }
-
-        int initialPending = (1 << count) - 1;
-
-        //? if >=1.21.4 {
-        int minY = chunk.getMinY();
-        //?} else if >=1.18 {
-        /*int minY = chunk.getMinBuildHeight();
-        *///?} else {
-        /*int minY = 0;
-        *///?}
-
-        LevelChunkSection[] sections = chunk.getSections();
-
-        /*
-         * One uniform state per section, null meaning "walk the blocks". A null/non-air
-         * section is also what bounds the walk: vanilla starts at the highest filled
-         * section (same hasOnlyAir criterion) and above it no block can match.
-         */
-        BlockState[] uniforms = scratch.uniforms(sections.length);
-        int topSection = -1;
-        //? if >=1.18 {
-        for (int section = 0; section < sections.length; section++) {
-            LevelChunkSection levelChunkSection = sections[section];
-            if (levelChunkSection == null || levelChunkSection.hasOnlyAir()) {
-                continue;
+        int sectionCount = 0;
+        try {
+            for (Heightmap.Types type : types) {
+                maps[count] = (IHeightmap) chunk.getOrCreateHeightmapUnprimed(type);
+                tracked[count] = type;
+                count++;
             }
 
-            topSection = section;
-            PalettedContainer<BlockState> states = levelChunkSection.getStates();
-            if (states instanceof IPalettedContainer) {
-                BlockState uniform = (BlockState) ((IPalettedContainer) states).lomka$uniformValue();
-                if (uniform != null && !uniform.isAir()) {
-                    uniforms[section] = uniform;
+            int initialPending = (1 << count) - 1;
+
+            //? if >=1.21.4 {
+            int minY = chunk.getMinY();
+            //?} else if >=1.18 {
+            /*int minY = chunk.getMinBuildHeight();
+            *///?} else {
+            /*int minY = 0;
+            *///?}
+
+            LevelChunkSection[] sections = chunk.getSections();
+
+            /*
+             * One uniform state per section, null meaning "walk the blocks". A null/non-air
+             * section is also what bounds the walk: vanilla starts at the highest filled
+             * section (same hasOnlyAir criterion) and above it no block can match.
+             */
+            sectionCount = sections.length;
+            uniforms = scratch.uniforms(sectionCount);
+            int topSection = -1;
+            //? if >=1.18 {
+            for (int section = 0; section < sectionCount; section++) {
+                LevelChunkSection levelChunkSection = sections[section];
+                if (levelChunkSection == null || levelChunkSection.hasOnlyAir()) {
+                    continue;
+                }
+
+                topSection = section;
+                PalettedContainer<BlockState> states = levelChunkSection.getStates();
+                if (states instanceof IPalettedContainer) {
+                    BlockState uniform = (BlockState) ((IPalettedContainer) states).lomka$uniformValue();
+                    if (uniform != null && !uniform.isAir()) {
+                        uniforms[section] = uniform;
+                    }
                 }
             }
-        }
-        //?} else {
-        /*for (int section = 0; section < sections.length; section++) {
-            LevelChunkSection levelChunkSection = sections[section];
-            if (LevelChunkSection.isEmpty(levelChunkSection)) {
-                continue;
+            //?} else {
+            /*for (int section = 0; section < sectionCount; section++) {
+                LevelChunkSection levelChunkSection = sections[section];
+                if (LevelChunkSection.isEmpty(levelChunkSection)) {
+                    continue;
+                }
+
+                topSection = section;
             }
+            *///?}
 
-            topSection = section;
-        }
-        *///?}
+            for (int x = 0; x < 16; x++) {
+                column:
+                for (int z = 0; z < 16; z++) {
+                    int pending = initialPending;
 
-        for (int x = 0; x < 16; x++) {
-            column:
-            for (int z = 0; z < 16; z++) {
-                int index = x + z * 16;
-                int pending = initialPending;
-
-                for (int section = topSection; section >= 0; section--) {
-                    LevelChunkSection levelChunkSection = sections[section];
-                    //? if >=1.18 {
-                    if (levelChunkSection == null || levelChunkSection.hasOnlyAir()) {
-                        continue;
-                    }
-
-                    BlockState uniform = uniforms[section];
-                    if (uniform != null) {
-                        /*
-                         * The whole section is one state, so it either matches a predicate
-                         * everywhere or nowhere. Vanilla's setHeight(x, z, y + 1) stores
-                         * y + 1 - minY for the top block of the section, i.e. (section << 4) + 16.
-                         */
-                        int uniformHeight = (section << 4) + 16;
-                        int remaining = pending;
-
-                        do {
-                            int type = Integer.numberOfTrailingZeros(remaining);
-                            remaining &= remaining - 1;
-                            if (tracked[type].isOpaque().test(uniform)) {
-                                maps[type].lomka$setHeightAt(index, uniformHeight);
-                                pending &= ~(1 << type);
-                            }
-                        } while (remaining != 0);
-
-                        if (pending == 0) {
-                            continue column;
-                        }
-
-                        continue;
-                    }
-                    //?} else {
-                    /*if (LevelChunkSection.isEmpty(levelChunkSection)) {
-                        continue;
-                    }
-                    *///?}
-
-                    int baseY = minY + (section << 4);
-                    for (int y = 15; y >= 0; y--) {
-                        BlockState state = levelChunkSection.getBlockState(x, y, z);
-                        // Vanilla tests is(Blocks.AIR) here; no Types predicate matches any
-                        // air variant, so skipping all of them visits the same blocks.
-                        if (state.isAir()) {
+                    for (int section = topSection; section >= 0; section--) {
+                        LevelChunkSection levelChunkSection = sections[section];
+                        //? if >=1.18 {
+                        if (levelChunkSection == null || levelChunkSection.hasOnlyAir()) {
                             continue;
                         }
 
-                        int remaining = pending;
-                        do {
-                            int type = Integer.numberOfTrailingZeros(remaining);
-                            remaining &= remaining - 1;
-                            if (tracked[type].isOpaque().test(state)) {
-                                maps[type].lomka$setHeightAt(index, baseY + y + 1 - minY);
-                                pending &= ~(1 << type);
-                            }
-                        } while (remaining != 0);
+                        BlockState uniform = uniforms[section];
+                        if (uniform != null) {
+                            /*
+                             * The whole section is one state, so it either matches a predicate
+                             * everywhere or nowhere. Pass world y + 1 for the top block of the
+                             * section so Heightmap#setHeight stores the relative height and notifies hooks.
+                             */
+                            int uniformHeight = minY + (section << 4) + 16;
+                            int remaining = pending;
 
-                        if (pending == 0) {
-                            continue column;
+                            do {
+                                int type = Integer.numberOfTrailingZeros(remaining);
+                                remaining &= remaining - 1;
+                                if (tracked[type].isOpaque().test(uniform)) {
+                                    maps[type].lomka$setHeight(x, z, uniformHeight);
+                                    pending &= ~(1 << type);
+                                }
+                            } while (remaining != 0);
+
+                            if (pending == 0) {
+                                continue column;
+                            }
+
+                            continue;
+                        }
+                        //?} else {
+                        /*if (LevelChunkSection.isEmpty(levelChunkSection)) {
+                            continue;
+                        }
+                        *///?}
+
+                        int baseY = minY + (section << 4);
+                        for (int y = 15; y >= 0; y--) {
+                            BlockState state = levelChunkSection.getBlockState(x, y, z);
+                            // Vanilla tests is(Blocks.AIR) here; no Types predicate matches any
+                            // air variant, so skipping all of them visits the same blocks.
+                            if (state.isAir()) {
+                                continue;
+                            }
+
+                            int remaining = pending;
+                            do {
+                                int type = Integer.numberOfTrailingZeros(remaining);
+                                remaining &= remaining - 1;
+                                if (tracked[type].isOpaque().test(state)) {
+                                    maps[type].lomka$setHeight(x, z, baseY + y + 1);
+                                    pending &= ~(1 << type);
+                                }
+                            } while (remaining != 0);
+
+                            if (pending == 0) {
+                                continue column;
+                            }
                         }
                     }
                 }
+            }
+        } finally {
+            Arrays.fill(maps, 0, count, null);
+            if (uniforms != null) {
+                Arrays.fill(uniforms, 0, sectionCount, null);
             }
         }
     }
@@ -181,8 +187,6 @@ public final class ScratchHeightmap {
     private IHeightmap[] maps(int size) {
         if (this.maps.length < size) {
             this.maps = new IHeightmap[size];
-        } else {
-            Arrays.fill(this.maps, null);
         }
         return this.maps;
     }
@@ -199,8 +203,6 @@ public final class ScratchHeightmap {
     private BlockState[] uniforms(int size) {
         if (this.uniforms.length < size) {
             this.uniforms = new BlockState[size];
-        } else {
-            Arrays.fill(this.uniforms, null);
         }
         return this.uniforms;
     }

@@ -41,7 +41,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
-import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;

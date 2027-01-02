@@ -131,7 +131,8 @@ ext.generateMixinConfig = { File generatedJavaRoot, File outputFile, Map options
             relative.startsWith('bugfix/target_leak/') ||
             relative.startsWith('alloc/search_tree/') ||
             relative.startsWith('resources/') ||
-            relative.startsWith('thirdparty/tritium/')
+            relative.startsWith('thirdparty/tritium/') ||
+            relative.startsWith('thirdparty/vmp/')
         if (isClient) {
             client << name
         } else {

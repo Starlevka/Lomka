@@ -21,6 +21,7 @@ package lomka.starl.mixins.render.immediate.vertex;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import org.lwjgl.opengl.GL11C;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -31,18 +32,16 @@ public abstract class VertexFormatElementM {
 
     @Shadow @Final private VertexFormatElement.Type type;
     @Shadow @Final private VertexFormatElement.Usage usage;
-    @Shadow @Final private int index;
     @Shadow @Final private int count;
 
     /**
      * @author Starlev
-     * @reason Bypasses the megamorphic functional-interface dispatch in Usage with a direct enum switch, removing per-attribute.
+     * @reason Bypasses the megamorphic functional-interface dispatch in Usage with a direct enum switch, removing per-attribute lambda indirection.
      */
     @Overwrite
     public void setupBufferState(int elementIndex, long offset, int stride) {
         int glType = this.type.getGlType();
         int count = this.count;
-        int attrIndex = this.index;
 
         switch (this.usage) {
             case POSITION -> {
@@ -59,10 +58,10 @@ public abstract class VertexFormatElementM {
             }
             case UV -> {
                 GlStateManager._enableVertexAttribArray(elementIndex);
-                if (glType == 5126) {
-                GlStateManager._vertexAttribPointer(elementIndex, count, glType, false, stride, offset);
+                if (glType == GL11C.GL_FLOAT) {
+                    GlStateManager._vertexAttribPointer(elementIndex, count, glType, false, stride, offset);
                 } else {
-                GlStateManager._vertexAttribIPointer(elementIndex, count, glType, stride, offset);
+                    GlStateManager._vertexAttribIPointer(elementIndex, count, glType, stride, offset);
                 }
             }
             case GENERIC -> {

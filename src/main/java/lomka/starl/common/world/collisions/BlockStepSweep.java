@@ -131,6 +131,10 @@ public final class BlockStepSweep {
             return lomka$walkCorners(tMinX, tMinY, tMinZ, tMaxX, tMaxY, tMaxZ, dx, dy, dz, cursor, visited, true, visitor, cells + 1);
         } finally {
             if (borrowed) {
+                if (visited.size() > 256) {
+                    visited.clear();
+                    visited.trim(64);
+                }
                 state.inUse = false;
             }
         }

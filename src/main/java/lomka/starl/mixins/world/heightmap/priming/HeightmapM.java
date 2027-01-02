@@ -22,10 +22,8 @@ package lomka.starl.mixins.world.heightmap.priming;
 import java.util.Set;
 import lomka.starl.common.world.heightmap.IHeightmap;
 import lomka.starl.common.world.heightmap.ScratchHeightmap;
-import net.minecraft.util.BitStorage;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -34,17 +32,20 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(value = Heightmap.class, priority = 999) // Compatibility with others Heightmaps
 public abstract class HeightmapM implements IHeightmap {
 
-    @Shadow @Final private BitStorage data;
+    @Shadow
+    private void setHeight(int x, int z, int height) {
+        throw new AssertionError();
+    }
 
     /*
      * Priming writes into every requested map, not just the one this shadow belongs to,
-     * and a @Shadow only resolves against the receiving instance - so the write goes
-     * through IHeightmap, implemented here on behalf of every map.
+     * and routes through Heightmap#setHeight so mods caching BitStorage writes (e.g. Moonrise)
+     * stay synchronized.
      */
     @Override
     @Unique
-    public void lomka$setHeightAt(int index, int height) {
-        this.data.set(index, height);
+    public void lomka$setHeight(int x, int z, int height) {
+        this.setHeight(x, z, height);
     }
 
     /**

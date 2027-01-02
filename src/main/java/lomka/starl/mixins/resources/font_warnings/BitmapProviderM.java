@@ -94,6 +94,12 @@ public abstract class BitmapProviderM {
     }*/
     //?}
 
+    // Clear any stale state left behind if a previous load() threw before RETURN.
+    @Inject(method = "load", at = @At("HEAD"))
+    private void lomka$resetDuplicateState(CallbackInfoReturnable<?> cir) {
+        LOMKA_DUP_STATE.remove();
+    }
+
     @Inject(method = "load", at = @At("RETURN"))
     private void lomka$flushDuplicateSummary(CallbackInfoReturnable<?> cir) {
         Object[] state = LOMKA_DUP_STATE.get();

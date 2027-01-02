@@ -133,10 +133,10 @@ public abstract class FallbackResourceManagerM {
                 pack.listResources(this.type, this.namespace, directory, (id, streamSupplier) -> {
                     if (lomka$isMetadata(id)) {
                         if (lomka$isIncluded(filter, lomka$getIdentifierFromMetadata(id))) {
-                            metaEntries.put(id, new ResourceEntry(pack, streamSupplier, packIndex));
+                            metaEntries.put(id, new ResourceEntry<>(pack, streamSupplier, packIndex));
                         }
                     } else if (lomka$isIncluded(filter, id)) {
-                        fileEntries.put(id, new ResourceEntry(pack, streamSupplier, packIndex));
+                        fileEntries.put(id, new ResourceEntry<>(pack, streamSupplier, packIndex));
                     }
                 });
             }

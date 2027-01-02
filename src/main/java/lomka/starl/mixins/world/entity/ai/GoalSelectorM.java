@@ -114,8 +114,6 @@ public abstract class GoalSelectorM {
                         WrappedGoal prev = locked[i];
                         if (prev != null) {
                             prev.stop();
-                        } else {
-                            NO_GOAL.stop();
                         }
                         locked[i] = goal;
                         this.lockedFlags.put(flag, goal);

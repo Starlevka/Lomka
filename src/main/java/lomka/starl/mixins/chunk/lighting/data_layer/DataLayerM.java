@@ -42,11 +42,11 @@ public abstract class DataLayerM {
         throw new AssertionError();
     }
 
-/**
- * @author Starlev
- * @reason Preserves the homogeneous representation of exact vanilla light layers.
- */
-@Overwrite
+    /**
+     * @author Starlev
+     * @reason Preserves the homogeneous representation of exact vanilla light layers.
+     */
+    @Overwrite
     private void set(int index, int value) {
         if (this.data == null && value == this.defaultValue
         && (value & ~15) == 0 && (index & ~4095) == 0

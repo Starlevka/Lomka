@@ -33,14 +33,15 @@ import org.joml.Vector3fc;
 //?}
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Caches precomputed left- and right-hand rotation {@link Quaternionf} instances on
- * {@link ItemTransform} and skips identity rotations, eliminating per-item {@code Quaternionf}
- * allocations and repeated trigonometric calls during rendering.
+ * Lazily caches per-hand rotation {@link Quaternionf} instances on {@link ItemTransform} via a
+ * {@code volatile} immutable pair and skips zero-angle rotations without overwriting {@code apply}.
  */
 @Mixin(ItemTransform.class)
 public abstract class ItemTransformM {
@@ -56,48 +57,65 @@ public abstract class ItemTransformM {
     @Shadow @Final public Vector3f scale;*/
     //?}
 
-    @Unique private Quaternionf lomka$rightQuat;
-    @Unique private Quaternionf lomka$leftQuat;
-    @Unique private boolean lomka$quatInit;
-    @Unique private boolean lomka$hasRotation;
-    @Unique private float lomka$cachedRx;
-    @Unique private float lomka$cachedRy;
-    @Unique private float lomka$cachedRz;
+    @Unique
+    private static final class Lomka$QuatCache {
+        final float x, y, z;
+        final Quaternionf right, left;
+
+        Lomka$QuatCache(float x, float y, float z, Quaternionf right, Quaternionf left) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.right = right;
+            this.left = left;
+        }
+    }
+
+    @Unique private volatile Lomka$QuatCache lomka$cache;
 
     @Unique
     private Quaternionf lomka$getRotation(boolean leftHand) {
         float rx = this.rotation.x();
         float ry = this.rotation.y();
         float rz = this.rotation.z();
-        if (!this.lomka$quatInit || rx != this.lomka$cachedRx || ry != this.lomka$cachedRy || rz != this.lomka$cachedRz) {
-            this.lomka$cachedRx = rx;
-            this.lomka$cachedRy = ry;
-            this.lomka$cachedRz = rz;
-            this.lomka$hasRotation = rx != 0.0F || ry != 0.0F || rz != 0.0F;
-            if (this.lomka$hasRotation) {
-                float radX = rx * 0.017453292F;
-                float radY = ry * 0.017453292F;
-                float radZ = rz * 0.017453292F;
-                this.lomka$rightQuat = new Quaternionf().rotationXYZ(radX, radY, radZ);
-                this.lomka$leftQuat = new Quaternionf().rotationXYZ(radX, -radY, -radZ);
-            } else {
-                this.lomka$rightQuat = null;
-                this.lomka$leftQuat = null;
-            }
-            this.lomka$quatInit = true;
+        if (rx == 0.0F && ry == 0.0F && rz == 0.0F) {
+            return null;
         }
-        return this.lomka$hasRotation ? (leftHand ? this.lomka$leftQuat : this.lomka$rightQuat) : null;
+        if (Float.isNaN(rx) || Float.isNaN(ry) || Float.isNaN(rz)) {
+            return new Quaternionf().rotationXYZ(
+                rx * 0.017453292F,
+                (leftHand ? -ry : ry) * 0.017453292F,
+                (leftHand ? -rz : rz) * 0.017453292F
+            );
+        }
+        Lomka$QuatCache cache = this.lomka$cache;
+        if (cache == null || cache.x != rx || cache.y != ry || cache.z != rz) {
+            Quaternionf quat = new Quaternionf().rotationXYZ(
+                rx * 0.017453292F,
+                (leftHand ? -ry : ry) * 0.017453292F,
+                (leftHand ? -rz : rz) * 0.017453292F
+            );
+            this.lomka$cache = new Lomka$QuatCache(rx, ry, rz, leftHand ? null : quat, leftHand ? quat : null);
+            return quat;
+        }
+        Quaternionf quat = leftHand ? cache.left : cache.right;
+        if (quat == null) {
+            quat = new Quaternionf().rotationXYZ(
+                rx * 0.017453292F,
+                (leftHand ? -ry : ry) * 0.017453292F,
+                (leftHand ? -rz : rz) * 0.017453292F
+            );
+            this.lomka$cache = new Lomka$QuatCache(rx, ry, rz, leftHand ? cache.right : quat, leftHand ? quat : cache.left);
+        }
+        return quat;
     }
 
-    /**
-     * @author Starlev
-     * @reason Reuses cached rotation quaternions and skips zero-angle rotations.
-     */
-    @Overwrite
     //? if >=1.21.6 {
-    public void apply(boolean leftHand, PoseStack.Pose pose) {
+    @Inject(method = "apply", at = @At("HEAD"), cancellable = true)
+    private void lomka$applyCached(boolean leftHand, PoseStack.Pose pose, CallbackInfo ci) {
         if ((Object) this == NO_TRANSFORM) {
             pose.translate(-0.5F, -0.5F, -0.5F);
+            ci.cancel();
             return;
         }
         float tx = leftHand ? -this.translation.x() : this.translation.x();
@@ -108,10 +126,13 @@ public abstract class ItemTransformM {
         }
         pose.scale(this.scale.x(), this.scale.y(), this.scale.z());
         pose.translate(-0.5F, -0.5F, -0.5F);
+        ci.cancel();
     }
     //?} else {
-    /*public void apply(boolean leftHand, PoseStack poseStack) {
+    /*@Inject(method = "apply", at = @At("HEAD"), cancellable = true)
+    private void lomka$applyCached(boolean leftHand, PoseStack poseStack, CallbackInfo ci) {
         if ((Object) this == NO_TRANSFORM) {
+            ci.cancel();
             return;
         }
         float tx = leftHand ? -this.translation.x() : this.translation.x();
@@ -121,6 +142,7 @@ public abstract class ItemTransformM {
             poseStack.mulPose(quat);
         }
         poseStack.scale(this.scale.x(), this.scale.y(), this.scale.z());
+        ci.cancel();
     }*/
     //?}
 }

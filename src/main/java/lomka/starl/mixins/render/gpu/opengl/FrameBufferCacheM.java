@@ -66,7 +66,7 @@ public abstract class FrameBufferCacheM {
 
     /**
      * @author Starlev
-     * @reason Vanilla unconditionally allocates a CacheKey (int[] payload, copied attachment list, Arrays.hashCode) on every.
+     * @reason Vanilla unconditionally allocates a CacheKey (int[] payload, copied attachment list, Arrays.hashCode) on every lookup.
      */
     @Overwrite
     public int getFbo(

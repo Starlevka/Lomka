@@ -20,5 +20,5 @@
 package lomka.starl.common.world.heightmap;
 
 public interface IHeightmap {
-    void lomka$setHeightAt(int index, int height);
+    void lomka$setHeight(int x, int z, int height);
 }

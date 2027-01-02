@@ -35,22 +35,27 @@ public abstract class HolderSetM<T> {
 
 	/**
 	 * @author Starlev
-	 * @reason Avoids materialising a Set.copyOf for tiny direct holder sets, which is the common shape.
+	 * @reason Linear scan beats Set.copyOf (Set12/SetN allocation and hashing) for direct holder sets of size <= 4.
 	 */
 	@Overwrite
 	public boolean contains(Holder<T> holder) {
-		int size = this.contents.size();
-		if (size <= 2) {
+		Set<Holder<T>> set = this.contentsSet;
+		if (set != null) {
+			return set.contains(holder);
+		}
+		List<Holder<T>> list = this.contents;
+		int size = list.size();
+		if (size <= 4) {
 			for (int i = 0; i < size; i++) {
-				if (holder.equals(this.contents.get(i))) {
+				Holder<T> item = list.get(i);
+				if (item == holder || item.equals(holder)) {
 					return true;
 				}
 			}
 			return false;
 		}
-		if (this.contentsSet == null) {
-			this.contentsSet = Set.copyOf(this.contents);
-		}
-		return this.contentsSet.contains(holder);
+		set = Set.copyOf(list);
+		this.contentsSet = set;
+		return set.contains(holder);
 	}
 }

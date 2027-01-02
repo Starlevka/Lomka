@@ -96,12 +96,19 @@ public abstract class MathHelperM {
 
 	/**
 	 * @author Starlev
-	 * @reason Skips float remainder calculation when the angle is already normalized to [-180, 180).
+	 * @reason Fast path avoids float remainder in [-540, 540), matching modern MthM.
 	 */
 	@Overwrite
 	public static float wrapDegrees(float f) {
-		if (f >= -180.0F && f < 180.0F) {
-			return f;
+		if (f >= -180.0F) {
+			if (f < 180.0F) {
+				return f;
+			}
+			if (f < 540.0F) {
+				return f - 360.0F;
+			}
+		} else if (f >= -540.0F) {
+			return f + 360.0F;
 		}
 		if ((f %= 360.0F) >= 180.0F) {
 			f -= 360.0F;
@@ -114,12 +121,19 @@ public abstract class MathHelperM {
 
 	/**
 	 * @author Starlev
-	 * @reason Skips double remainder calculation when the angle is already normalized to [-180, 180).
+	 * @reason Fast path avoids double remainder in [-540, 540), matching modern MthM.
 	 */
 	@Overwrite
 	public static double wrapDegrees(double d) {
-		if (d >= -180.0D && d < 180.0D) {
-			return d;
+		if (d >= -180.0D) {
+			if (d < 180.0D) {
+				return d;
+			}
+			if (d < 540.0D) {
+				return d - 360.0D;
+			}
+		} else if (d >= -540.0D) {
+			return d + 360.0D;
 		}
 		if ((d %= 360.0D) >= 180.0D) {
 			d -= 360.0D;
@@ -132,15 +146,27 @@ public abstract class MathHelperM {
 //$ else
 	@Inject(method = "wrapDegrees(F)F", at = @At("HEAD"), cancellable = true)
 	private static void lomka$wrapDegreesFloat(float f, CallbackInfoReturnable<Float> cir) {
-		if (f >= -180.0F && f < 180.0F) {
-			cir.setReturnValue(f);
+		if (f >= -180.0F) {
+			if (f < 180.0F) {
+				cir.setReturnValue(f);
+			} else if (f < 540.0F) {
+				cir.setReturnValue(f - 360.0F);
+			}
+		} else if (f >= -540.0F) {
+			cir.setReturnValue(f + 360.0F);
 		}
 	}
 
 	@Inject(method = "wrapDegrees(D)D", at = @At("HEAD"), cancellable = true)
 	private static void lomka$wrapDegreesDouble(double d, CallbackInfoReturnable<Double> cir) {
-		if (d >= -180.0D && d < 180.0D) {
-			cir.setReturnValue(d);
+		if (d >= -180.0D) {
+			if (d < 180.0D) {
+				cir.setReturnValue(d);
+			} else if (d < 540.0D) {
+				cir.setReturnValue(d - 360.0D);
+			}
+		} else if (d >= -540.0D) {
+			cir.setReturnValue(d + 360.0D);
 		}
 	}
 //$ end

@@ -3,6 +3,40 @@
 Covers the modern variants (1.16.5 - 26.4).
 The legacy Forge / Ornithe builds (1.7.10, 1.8.9, 1.12.2) are tracked separately in [CHANGELOG_LEGACY.md](CHANGELOG_LEGACY.md).
 
+## [1.2.0] - 2027-01-02
+
+### New
+
+- Added `hashcode.text_color` (`TextColorM`, `TextColorCache`) to intern unnamed RGB `TextColor` instances in a lock-free 256-slot table and eliminate allocations in `hashCode()` and `formatValue()`.
+- Added `hashcode.holder_set` (`HolderSetM`, `1.21+`) to cache `HolderSet.Direct.hashCode()` in a primitive `int`.
+- Added `render.gui` (`ScreenRectangleM`, `1.21.6+`) to reuse `ScreenRectangle` instances on identity transforms and contained/empty intersections.
+- Added `render.gpu.buffers.GpuBufferSliceM` (`1.21.11+`) to reuse `this` on full-range `slice(0, length)` calls.
+- Added `bugfix.render_pass` (`RenderTypeFeatureRendererM`, `RenderTypeFeatureRenderer_GroupA`, `26.2` only) to coalesce consecutive feature draws sharing `(colorView, depthView)` into one `RenderPass` with local state deduplication (native in `26.3+`).
+- Added `math.fast_geom.Vec3M` comparing raw IEEE-754 bits in `Vec3.equals()` with exact `NaN` fallback.
+
+### Performance & Compatibility
+
+- Expanded `StyleM` (`hashcode.style`) with `StyleTable` canonical `ChatFormatting` styles and redundant `applyTo` short-circuits (Fabric/NeoForge).
+- Extracted reusable pure helpers: `BlockPosTraversal` (`BlockPosM`), `AABBClip` (`AABBM`), `VisGraphFloodFill` (`VisGraphM`), and `EmptyStream` (`SoundEngineM`).
+- Converted `WalkNodeEvaluatorM` (`ai.pathing.walk_node`, `1.21+`) from `@Overwrite` to `@Redirect` with reusable `MutableBlockPos` and `Direction.Plane.HORIZONTAL` iterator instances.
+- Moved `PalettedContainerM` and `IPalettedContainer` into `world.heightmap.priming` (removing `common/chunk/` and `chunk.palette.uniform_cache`).
+- Narrowed `math.pose_matrix.PoseStackM` to `>=1.19.3 && <1.21.6` and updated `NativePose`, `PoseStack_PoseM`, and `PoseStack_PoseNormalM`.
+- Updated `Cursor3DM`, `XoroshiroRandomSourceM`, `WeightedListM`, `BlockCollisionsCheck`, `BlockStepSweep`, `ScratchHeightmap`, `HeightmapM`, `ModelBlockRendererM`, `DisplayRendererM`, `ItemTransformM`, `ListenerM`, `SoundEngineM`, `FeatureRenderDispatcherM`, `GuiRenderStateM`, `GameRendererM`, `NbtBulkReader`, `DataLayerM`, `GlCommandEncoderM`, `VertexArrayM`, `VulkanGpuBufferM`, `VertexFormatElementM`, `GaussianSamplerM`, `SpatialAttributeInterpolatorM`, `BlockBehaviourM`, `DiscreteVoxelShapeM`, `FallbackResourceManagerM`, `LanguageM`, `BitmapProviderM`, `HolderSetM`, and `BufferBuilderM`.
+
+### Bug fixes
+
+- Fixed `BlockPosM` crash on `26.3`/`26.4` by gating `withinManhattan(BlockPos, int, int, int)`, `findClosestMatch`, and their `Optional`/`Predicate` imports to `<26.3`.
+- Fixed Forge `1.19.2` startup crashes under Mixin `0.8.5`: converted `EntityM` constructor `PUTFIELD` `@Inject(at = @At("FIELD"))` hooks to `@Redirect`, removed `static` from `lomka$skipVanillaTagsSet` and Forge `lomka$skipVanillaFluidOnEyesSet`, and switched `thirdparty.vmp.MinecraftM` (`<26.2`) to `@Inject(at = @At("TAIL"))`.
+- Fixed `original.call(null)` varargs warnings/NPE risk in `StyleM` and `ScreenRectangleM` by casting to `(Object) null`.
+- Fixed `AABBClip` constructor name typo (`AabbClip` -> `AABBClip`).
+- Updated NeoForge `>=26.2` manifest generation (`buildSrc/src/main/kotlin/Loader.kt`) from deprecated `logoFile` to `iconFile` (`128x128` square icon).
+- Removed `render.feature` to resolve the ImmediatelyFast Iris compatibility crash (`@ModifyExpressionValue` on `RenderTypeFeatureRenderer$Group.canReorder`).
+
+### Removed
+
+- Removed `render.feature` (`RenderTypeFeatureRenderer_GroupM`, `RenderTypeA`, `RenderSetupA`, `IRenderTypeGroup`; `bugfix.render_pass` now uses its own `26.2`-only `RenderTypeFeatureRenderer_GroupA`).
+- Removed `render.immediate.sort` (`MeshDataM`), `collections.brain` (`BrainM`), `collections.renderer_maps` (`BlockModelSetM`, `EntityRenderDispatcherM`, `ModelManagerM`), `render.lighting.block_tint` (`BlockTintCacheM`, `TintLayerCache`), `render.model.baking` (`QuadCollectionM`), `alloc.pose_stack.storage` (`PoseStackM`), `alloc.pose_stack.decal_inverse` (`SheetedDecalTextureGeneratorM`, `MatrixInverse`), `alloc.render.player_camera.{CameraM,ItemInHandRendererM}`, `math.fast_geom.DirectionM` & `math.random.DirectionM` (`DirectionTables`, `DirectionRotations`), `network.compression.CompressionEncoderM`, `network.tags` (`TagNetworkSerializationM`), `resources.packs.filter.ResourceIDPatternM` (`RegexPredicates`), and `world.chunk_status` (`ChunkStatusM`).
+
 ## [1.1.0] - 2026-12-28
 
 ### New

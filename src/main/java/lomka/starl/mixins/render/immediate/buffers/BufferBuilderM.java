@@ -25,12 +25,14 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(BufferBuilder.class)
 public abstract class BufferBuilderM {
 
     @Shadow @Final private static boolean IS_LITTLE_ENDIAN;
 
+    @Unique
     private static int lomka$packColor(int argb) {
         return IS_LITTLE_ENDIAN
             ? Integer.rotateRight(Integer.reverseBytes(argb), 8)

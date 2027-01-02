@@ -26,11 +26,13 @@ import net.minecraft.world.phys.Vec3;
 //?}
 import org.lwjgl.openal.AL10;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 //? if >=1.21 {
 import org.spongepowered.asm.mixin.Shadow;
 //?}
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Listener.class)
 public abstract class ListenerM {
@@ -51,12 +53,9 @@ public abstract class ListenerM {
     }
 
     //? if >=1.21 {
-    /**
-     * @author Starlev
-     * @reason Avoids allocating a fresh orientation array each frame and reuses a cached buffer so listener updates stay.
-     */
-    @Overwrite
-    public void setTransform(ListenerTransform listenertransform) {
+    /** Reuses a cached orientation buffer to avoid allocating a fresh {@code float[6]} each frame without overwriting {@code setTransform}. */
+    @Inject(method = "setTransform", at = @At("HEAD"), cancellable = true)
+    private void lomka$setTransformNoAlloc(ListenerTransform listenertransform, CallbackInfo ci) {
         this.transform = listenertransform;
 
         Vec3 pos = listenertransform.position();
@@ -74,10 +73,11 @@ public abstract class ListenerM {
         cache[5] = (float) up.z;
 
         AL10.alListenerfv(4111, cache);
+        ci.cancel();
     }
     //?} else if >=1.19.3 {
-    /*@Overwrite
-    public void setListenerOrientation(org.joml.Vector3f vector3f, org.joml.Vector3f vector3f1) {
+    /*@Inject(method = "setListenerOrientation", at = @At("HEAD"), cancellable = true)
+    private void lomka$setOrientationNoAlloc(org.joml.Vector3f vector3f, org.joml.Vector3f vector3f1, CallbackInfo ci) {
         float[] cache = this.lomka$orientationBuf();
         cache[0] = vector3f.x();
         cache[1] = vector3f.y();
@@ -87,10 +87,11 @@ public abstract class ListenerM {
         cache[5] = vector3f1.z();
 
         AL10.alListenerfv(4111, cache);
+        ci.cancel();
     }
     *///?} else {
-    /*@Overwrite
-    public void setListenerOrientation(com.mojang.math.Vector3f vector3f, com.mojang.math.Vector3f vector3f1) {
+    /*@Inject(method = "setListenerOrientation", at = @At("HEAD"), cancellable = true)
+    private void lomka$setOrientationNoAlloc(com.mojang.math.Vector3f vector3f, com.mojang.math.Vector3f vector3f1, CallbackInfo ci) {
         float[] cache = this.lomka$orientationBuf();
         cache[0] = vector3f.x();
         cache[1] = vector3f.y();
@@ -100,6 +101,7 @@ public abstract class ListenerM {
         cache[5] = vector3f1.z();
 
         AL10.alListenerfv(4111, cache);
+        ci.cancel();
     }
     *///?}
 }

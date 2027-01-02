@@ -19,8 +19,23 @@
 
 package lomka.starl.mixins.hashcode.style;
 
+//? if fabric || (neoforge && >=1.21.4) {
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//?} else {
+/*import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;*/
+//?}
 import java.util.Objects;
+import lomka.starl.common.text.StyleTable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
+//? if >=1.21.9 {
+import net.minecraft.network.chat.FontDescription;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;*/
+//?}
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -45,6 +60,11 @@ public abstract class StyleM {
     @Shadow @Final private ClickEvent clickEvent;
     @Shadow @Final private HoverEvent hoverEvent;
     @Shadow @Final private String insertion;
+    //? if >=1.21.9 {
+    @Shadow @Final private FontDescription font;
+    //?} else {
+    /*@Shadow @Final private ResourceLocation font;*/
+    //?}
 
     @Unique private int lomka$hashCode;
 
@@ -72,5 +92,218 @@ public abstract class StyleM {
             this.lomka$hashCode = h;
         }
         return h;
+    }
+
+    //? if fabric || (neoforge && >=1.21.4) {
+    @WrapMethod(method = "applyLegacyFormat")
+    private Style lomka$fastApplyLegacyFormat(ChatFormatting formatting, Operation<Style> original) {
+        if (formatting == null) {
+            return original.call((Object) null);
+        }
+        if (formatting == ChatFormatting.RESET) {
+            return Style.EMPTY;
+        }
+        if (StyleTable.isColor(formatting)) {
+            if (
+                //? if >=1.21.4 {
+                this.shadowColor == null &&
+                //?}
+                this.clickEvent == null
+                && this.hoverEvent == null
+                && this.insertion == null
+                && this.font == null
+            ) {
+                Style canonical = StyleTable.getLegacyFromEmpty(formatting);
+                if (canonical != null) {
+                    return canonical;
+                }
+            }
+            return original.call(formatting);
+        }
+        if ((Object) this == Style.EMPTY) {
+            Style canonical = StyleTable.getLegacyFromEmpty(formatting);
+            if (canonical != null) {
+                return canonical;
+            }
+        }
+        if (this.lomka$alreadyHasFormat(formatting)) {
+            return (Style) (Object) this;
+        }
+        return original.call(formatting);
+    }
+
+    @WrapMethod(method = "applyFormat")
+    private Style lomka$fastApplyFormat(ChatFormatting formatting, Operation<Style> original) {
+        if (formatting == null) {
+            return original.call((Object) null);
+        }
+        if (formatting == ChatFormatting.RESET) {
+            return Style.EMPTY;
+        }
+        if ((Object) this == Style.EMPTY) {
+            Style canonical = StyleTable.getFormatFromEmpty(formatting);
+            if (canonical != null) {
+                return canonical;
+            }
+        }
+        if (StyleTable.isColor(formatting)) {
+            TextColor tc = TextColor.fromLegacyFormat(formatting);
+            if (Objects.equals(this.color, tc)) {
+                return (Style) (Object) this;
+            }
+            return original.call(formatting);
+        }
+        if (this.lomka$alreadyHasFormat(formatting)) {
+            return (Style) (Object) this;
+        }
+        return original.call(formatting);
+    }
+
+    @WrapMethod(method = "applyTo")
+    private Style lomka$fastApplyTo(Style parent, Operation<Style> original) {
+        if (parent == null) {
+            return original.call((Object) null);
+        }
+        if ((Object) this == Style.EMPTY) {
+            return parent;
+        }
+        if (parent == Style.EMPTY || parent == (Object) this) {
+            return (Style) (Object) this;
+        }
+        StyleM p = (StyleM) (Object) parent;
+        if ((this.color != null || p.color == null)
+            //? if >=1.21.4 {
+            && (this.shadowColor != null || p.shadowColor == null)
+            //?}
+            && (this.bold != null || p.bold == null)
+            && (this.italic != null || p.italic == null)
+            && (this.underlined != null || p.underlined == null)
+            && (this.strikethrough != null || p.strikethrough == null)
+            && (this.obfuscated != null || p.obfuscated == null)
+            && (this.clickEvent != null || p.clickEvent == null)
+            && (this.hoverEvent != null || p.hoverEvent == null)
+            && (this.insertion != null || p.insertion == null)
+            && (this.font != null || p.font == null)) {
+            return (Style) (Object) this;
+        }
+        return original.call(parent);
+    }
+    //?} else {
+    /*@Inject(method = "applyLegacyFormat", at = @At("HEAD"), cancellable = true)
+    private void lomka$fastApplyLegacyFormat(ChatFormatting formatting, CallbackInfoReturnable<Style> cir) {
+        if (formatting == null) {
+            return;
+        }
+        if (formatting == ChatFormatting.RESET) {
+            cir.setReturnValue(Style.EMPTY);
+            return;
+        }
+        if (StyleTable.isColor(formatting)) {
+            if (
+                //? if >=1.21.4 {
+                this.shadowColor == null &&
+                //?}
+                this.clickEvent == null
+                && this.hoverEvent == null
+                && this.insertion == null
+                && this.font == null
+            ) {
+                Style canonical = StyleTable.getLegacyFromEmpty(formatting);
+                if (canonical != null) {
+                    cir.setReturnValue(canonical);
+                }
+            }
+            return;
+        }
+        if ((Object) this == Style.EMPTY) {
+            Style canonical = StyleTable.getLegacyFromEmpty(formatting);
+            if (canonical != null) {
+                cir.setReturnValue(canonical);
+            }
+            return;
+        }
+        if (this.lomka$alreadyHasFormat(formatting)) {
+            cir.setReturnValue((Style) (Object) this);
+        }
+    }
+
+    @Inject(method = "applyFormat", at = @At("HEAD"), cancellable = true)
+    private void lomka$fastApplyFormat(ChatFormatting formatting, CallbackInfoReturnable<Style> cir) {
+        if (formatting == null) {
+            return;
+        }
+        if (formatting == ChatFormatting.RESET) {
+            cir.setReturnValue(Style.EMPTY);
+            return;
+        }
+        if ((Object) this == Style.EMPTY) {
+            Style canonical = StyleTable.getFormatFromEmpty(formatting);
+            if (canonical != null) {
+                cir.setReturnValue(canonical);
+            }
+            return;
+        }
+        if (StyleTable.isColor(formatting)) {
+            TextColor tc = TextColor.fromLegacyFormat(formatting);
+            if (Objects.equals(this.color, tc)) {
+                cir.setReturnValue((Style) (Object) this);
+            }
+            return;
+        }
+        if (this.lomka$alreadyHasFormat(formatting)) {
+            cir.setReturnValue((Style) (Object) this);
+        }
+    }
+
+    @Inject(method = "applyTo", at = @At("HEAD"), cancellable = true)
+    private void lomka$fastApplyTo(Style parent, CallbackInfoReturnable<Style> cir) {
+        if (parent == null) {
+            return;
+        }
+        if ((Object) this == Style.EMPTY) {
+            cir.setReturnValue(parent);
+            return;
+        }
+        if (parent == Style.EMPTY || parent == (Object) this) {
+            cir.setReturnValue((Style) (Object) this);
+            return;
+        }
+        StyleM p = (StyleM) (Object) parent;
+        if ((this.color != null || p.color == null)
+            //? if >=1.21.4 {
+            && (this.shadowColor != null || p.shadowColor == null)
+            //?}
+            && (this.bold != null || p.bold == null)
+            && (this.italic != null || p.italic == null)
+            && (this.underlined != null || p.underlined == null)
+            && (this.strikethrough != null || p.strikethrough == null)
+            && (this.obfuscated != null || p.obfuscated == null)
+            && (this.clickEvent != null || p.clickEvent == null)
+            && (this.hoverEvent != null || p.hoverEvent == null)
+            && (this.insertion != null || p.insertion == null)
+            && (this.font != null || p.font == null)) {
+            cir.setReturnValue((Style) (Object) this);
+        }
+    }*/
+    //?}
+
+    @Unique
+    private boolean lomka$alreadyHasFormat(ChatFormatting formatting) {
+        if (formatting == ChatFormatting.BOLD) {
+            return this.bold == Boolean.TRUE;
+        }
+        if (formatting == ChatFormatting.ITALIC) {
+            return this.italic == Boolean.TRUE;
+        }
+        if (formatting == ChatFormatting.UNDERLINE) {
+            return this.underlined == Boolean.TRUE;
+        }
+        if (formatting == ChatFormatting.STRIKETHROUGH) {
+            return this.strikethrough == Boolean.TRUE;
+        }
+        if (formatting == ChatFormatting.OBFUSCATED) {
+            return this.obfuscated == Boolean.TRUE;
+        }
+        return false;
     }
 }

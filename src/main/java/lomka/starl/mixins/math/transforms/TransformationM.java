@@ -44,7 +44,7 @@ public abstract class TransformationM {
 
     /**
      * @author Starlev
-     * @reason Invert the stored matrix straight into a fresh destination, avoiding the defensive copy while preserving vanilla's.
+     * @reason Invert the stored matrix straight into a fresh destination, avoiding the defensive copy while preserving vanilla's finiteness check.
      */
     @Overwrite
     public Transformation inverse() {
@@ -61,7 +61,7 @@ public abstract class TransformationM {
 
     /**
      * @author Starlev
-     * @reason Construct the rotation before setting translation, avoiding translation-first rotation dispatch while retaining.
+     * @reason Construct the rotation before setting translation, avoiding translation-first rotation dispatch while preserving the composed matrix.
      */
     @Overwrite
     //? if >=1.21.11 {

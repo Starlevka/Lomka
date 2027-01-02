@@ -33,7 +33,7 @@ import net.fabricmc.api.ModInitializer;
 
 public final class Lomka {
     public static final String MOD_ID  = "lomka";
-    public static final String VERSION = /*$ mod_version */ "1.1.0";
+    public static final String VERSION = /*$ mod_version */ "1.2.0";
     //? if >=1.18 {
     private static final Logger LOGGER  = LoggerFactory.getLogger(MOD_ID);
     //? }

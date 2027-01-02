@@ -19,6 +19,9 @@
 
 package lomka.starl.mixins.world.environment.attributes;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import it.unimi.dsi.fastutil.objects.Reference2DoubleArrayMap;
 import java.util.Arrays;
 import java.util.Objects;
 import net.minecraft.world.attribute.EnvironmentAttribute;
@@ -28,6 +31,7 @@ import net.minecraft.world.attribute.SpatialAttributeInterpolator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(SpatialAttributeInterpolator.class)
 public class SpatialAttributeInterpolatorM {
@@ -37,6 +41,19 @@ public class SpatialAttributeInterpolatorM {
     @Unique private int lomka$count;
     @Unique private EnvironmentAttributeMap lomka$lastSource;
     @Unique private int lomka$lastIdx;
+
+    @WrapOperation(
+            method = "<init>",
+            at = @At(
+                    value = "NEW",
+                    target = "()Lit/unimi/dsi/fastutil/objects/Reference2DoubleArrayMap;"
+            )
+    )
+    private Reference2DoubleArrayMap<EnvironmentAttributeMap> lomka$skipUnusedMap(
+            Operation<Reference2DoubleArrayMap<EnvironmentAttributeMap>> original
+    ) {
+        return null;
+    }
 
     @Unique
     private void lomka$init() {

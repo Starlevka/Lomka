@@ -25,9 +25,6 @@ import net.minecraft.util.Util;
 //?} else {
 /*import net.minecraft.Util;
 *///?}
-//? if <26.2 {
-import org.objectweb.asm.Opcodes;
-//?}
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -54,44 +51,10 @@ public abstract class MinecraftM {
     private void lomka$useSystemNanoTime(CallbackInfo ci) {
         Util.setTimeSource(System::nanoTime);
     }
-    *///?} else if >=1.21.11 {
-    @Inject(
-        method = "<init>",
-        at = @At(
-            value = "FIELD",
-            target = "Lnet/minecraft/util/Util;timeSource:Lnet/minecraft/util/TimeSource$NanoTimeSource;",
-            opcode = Opcodes.PUTSTATIC,
-            shift = At.Shift.AFTER
-        )
-    )
-    private void lomka$useSystemNanoTime(CallbackInfo ci) {
-        Util.timeSource = System::nanoTime;
-    }
-    //?} else if >=1.19 {
-    /*@Inject(
-        method = "<init>",
-        at = @At(
-            value = "FIELD",
-            target = "Lnet/minecraft/Util;timeSource:Lnet/minecraft/util/TimeSource$NanoTimeSource;",
-            opcode = Opcodes.PUTSTATIC,
-            shift = At.Shift.AFTER
-        )
-    )
-    private void lomka$useSystemNanoTime(CallbackInfo ci) {
-        Util.timeSource = System::nanoTime;
-    }
     *///?} else {
-    /*@Inject(
-        method = "<init>",
-        at = @At(
-            value = "FIELD",
-            target = "Lnet/minecraft/Util;timeSource:Ljava/util/function/LongSupplier;",
-            opcode = Opcodes.PUTSTATIC,
-            shift = At.Shift.AFTER
-        )
-    )
+    @Inject(method = "<init>", at = @At("TAIL"))
     private void lomka$useSystemNanoTime(CallbackInfo ci) {
         Util.timeSource = System::nanoTime;
     }
-    *///?}
+    //?}
 }

@@ -15,15 +15,15 @@ apply from: rootProject.file('../dependencies.gradle')
 ext.lomkaMcVersion = '1.8.9'
 ext.lomkaPreprocessTask = 'preprocessLegacySources'
 ext.lomkaMixinConfigs = 'lomka.mixins.json'
-ext.lomkaRefmap = null                  
+ext.lomkaRefmap = 'lomka.refmap.json'
 ext.lomkaConfigCopy = null
 ext.lomkaReobfTask = 'reobfJar'
-ext.lomkaNoAnnotationProcessing = true
+ext.lomkaNoAnnotationProcessing = false
 
 apply from: rootProject.file('../common.gradle')
 
 group = 'lomka.starl'
-version = '1.1.0'
+version = '1.2.0'
 
 tasks.jar {
 	archiveName = "lomka-${version}-forge+1.8.9.jar"
@@ -38,7 +38,56 @@ minecraft {
 	mappings = mappingsVersion
 }
 
+configurations {
+	mixinProcessor
+}
+
 dependencies {
 	compileOnly lomkaVersions.mixinBooter
 	compileOnly lomkaVersions.asmTree
+	mixinProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+def mixinRefmapName = project.ext.lomkaRefmap
+def mixinRefmapFile = file("$buildDir/mixins/${mixinRefmapName}")
+def mixinSrgFile = file("$buildDir/mixins/mixins.srg")
+
+compileJava {
+	outputs.files mixinRefmapFile, mixinSrgFile
+	doFirst {
+		mixinRefmapFile.parentFile.mkdirs()
+		if (mixinRefmapFile.exists()) {
+			mixinRefmapFile.delete()
+		}
+		if (mixinSrgFile.exists()) {
+			mixinSrgFile.delete()
+		}
+		def reobfTask = tasks.getByName('reobfJar')
+		def srgFile = reobfTask.primarySrg
+		if (srgFile == null || !srgFile.isFile()) {
+			def parts = mappingsVersion.split('_')
+			srgFile = new File(gradle.gradleUserHomeDir,
+				"caches/minecraft/de/oceanlabs/mcp/mcp_${parts[0]}/${parts[1]}/srgs/mcp-srg.srg")
+		}
+		if (!srgFile.isFile()) {
+			throw new GradleException("MCP-to-SRG mapping file not found: ${srgFile}")
+		}
+		options.compilerArgs += [
+			'-processorpath', configurations.mixinProcessor.asPath,
+			'-AreobfSrgFile=' + srgFile.absolutePath,
+			'-AoutRefMapFile=' + mixinRefmapFile.absolutePath,
+			'-AoutSrgFile=' + mixinSrgFile.absolutePath,
+			'-AdefaultObfuscationEnv=searge'
+		]
+	}
+}
+
+jar {
+	from(mixinRefmapFile)
+}
+
+reobf {
+	jar {
+		extraFiles mixinSrgFile
+	}
 }

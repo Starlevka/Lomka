@@ -30,7 +30,7 @@ import cpw.mods.fml.common.Mod;
 public final class Lomka {
 
 	public static final String MOD_ID = "lomka";
-	public static final String VERSION = "1.1.0";
+	public static final String VERSION = "1.2.0";
 
 	private static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 

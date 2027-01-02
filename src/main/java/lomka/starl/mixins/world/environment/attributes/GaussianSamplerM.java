@@ -100,17 +100,17 @@ public final class GaussianSamplerM {
                 int sampleX = baseX + ix;
                 //? if >=26.4 {
                 /*if (wy0 != 0.0D) accumulator.accumulate(sampleX, baseY, sampleZ, wxz * wy0);
-                if (wy1 != 0.0D) accumulator.accumulate(sampleX, baseY + 1, sampleZ, wxz * wy1);
-                if (wy2 != 0.0D) accumulator.accumulate(sampleX, baseY + 2, sampleZ, wxz * wy2);
-                if (wy3 != 0.0D) accumulator.accumulate(sampleX, baseY + 3, sampleZ, wxz * wy3);
-                if (wy4 != 0.0D) accumulator.accumulate(sampleX, baseY + 4, sampleZ, wxz * wy4);
+                accumulator.accumulate(sampleX, baseY + 1, sampleZ, wxz * wy1);
+                accumulator.accumulate(sampleX, baseY + 2, sampleZ, wxz * wy2);
+                accumulator.accumulate(sampleX, baseY + 3, sampleZ, wxz * wy3);
+                accumulator.accumulate(sampleX, baseY + 4, sampleZ, wxz * wy4);
                 if (wy5 != 0.0D) accumulator.accumulate(sampleX, baseY + 5, sampleZ, wxz * wy5);*/
                 //?} else {
                 if (wy0 != 0.0D) accumulator.accumulate(wxz * wy0, sampler.get(sampleX, baseY, sampleZ));
-                if (wy1 != 0.0D) accumulator.accumulate(wxz * wy1, sampler.get(sampleX, baseY + 1, sampleZ));
-                if (wy2 != 0.0D) accumulator.accumulate(wxz * wy2, sampler.get(sampleX, baseY + 2, sampleZ));
-                if (wy3 != 0.0D) accumulator.accumulate(wxz * wy3, sampler.get(sampleX, baseY + 3, sampleZ));
-                if (wy4 != 0.0D) accumulator.accumulate(wxz * wy4, sampler.get(sampleX, baseY + 4, sampleZ));
+                accumulator.accumulate(wxz * wy1, sampler.get(sampleX, baseY + 1, sampleZ));
+                accumulator.accumulate(wxz * wy2, sampler.get(sampleX, baseY + 2, sampleZ));
+                accumulator.accumulate(wxz * wy3, sampler.get(sampleX, baseY + 3, sampleZ));
+                accumulator.accumulate(wxz * wy4, sampler.get(sampleX, baseY + 4, sampleZ));
                 if (wy5 != 0.0D) accumulator.accumulate(wxz * wy5, sampler.get(sampleX, baseY + 5, sampleZ));
                 //?}
             }

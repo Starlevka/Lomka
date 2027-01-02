@@ -43,7 +43,11 @@ public abstract class MathHelperM {
 	 * 		   own: the shift amount is {@code 32 - nlz(0) = 0}, so the general form answers 1.
 	 */
 	@Overwrite
+	//$ if >=1.12
 	public static int smallestEncompassingPowerOfTwo(int n) {
+	//$ else
+	public static int roundUpToPowerOfTwo(int n) {
+	//$ end
 		if (n <= 0) {
 			return n == Integer.MIN_VALUE ? n : 0;
 		}
@@ -60,7 +64,11 @@ public abstract class MathHelperM {
 	 * 		   {@code n & (n - 1)} zero) and therefore skips the correction, answering 31.
 	 */
 	@Overwrite
+	//$ if >=1.12
 	public static int log2(int n) {
+	//$ else
+	public static int calculateLogBaseTwo(int n) {
+	//$ end
 		return n > 0 ? 31 - Integer.numberOfLeadingZeros(n) : n == Integer.MIN_VALUE ? 31 : -1;
 	}
 
@@ -106,12 +114,19 @@ public abstract class MathHelperM {
 	//$ if >=1.12
 	/**
 	 * @author Starlev
-	 * @reason Skips float remainder calculation when the angle is already normalized to [-180, 180).
+	 * @reason Fast path avoids float remainder in [-540, 540), matching modern MthM.
 	 */
 	@Overwrite
 	public static float wrapDegrees(float f) {
-		if (f >= -180.0F && f < 180.0F) {
-			return f;
+		if (f >= -180.0F) {
+			if (f < 180.0F) {
+				return f;
+			}
+			if (f < 540.0F) {
+				return f - 360.0F;
+			}
+		} else if (f >= -540.0F) {
+			return f + 360.0F;
 		}
 		if ((f %= 360.0F) >= 180.0F) {
 			f -= 360.0F;
@@ -124,12 +139,19 @@ public abstract class MathHelperM {
 
 	/**
 	 * @author Starlev
-	 * @reason Skips double remainder calculation when the angle is already normalized to [-180, 180).
+	 * @reason Fast path avoids double remainder in [-540, 540), matching modern MthM.
 	 */
 	@Overwrite
 	public static double wrapDegrees(double d) {
-		if (d >= -180.0D && d < 180.0D) {
-			return d;
+		if (d >= -180.0D) {
+			if (d < 180.0D) {
+				return d;
+			}
+			if (d < 540.0D) {
+				return d - 360.0D;
+			}
+		} else if (d >= -540.0D) {
+			return d + 360.0D;
 		}
 		if ((d %= 360.0D) >= 180.0D) {
 			d -= 360.0D;
@@ -139,33 +161,22 @@ public abstract class MathHelperM {
 		}
 		return d;
 	}
-
-	/**
-	 * @author Starlev
-	 * @reason Skips integer division remainder when the angle is already normalized to [-180, 180).
-	 */
-	@Overwrite
-	public static int wrapDegrees(int n) {
-		if (n >= -180 && n < 180) {
-			return n;
-		}
-		if ((n %= 360) >= 180) {
-			n -= 360;
-		}
-		if (n < -180) {
-			n += 360;
-		}
-		return n;
-	}
 	//$ else
 	/**
 	 * @author Starlev
-	 * @reason Skips float remainder calculation when the angle is already normalized to [-180, 180).
+	 * @reason Fast path avoids float remainder in [-540, 540), matching modern MthM.
 	 */
 	@Overwrite
 	public static float wrapAngleTo180_float(float f) {
-		if (f >= -180.0F && f < 180.0F) {
-			return f;
+		if (f >= -180.0F) {
+			if (f < 180.0F) {
+				return f;
+			}
+			if (f < 540.0F) {
+				return f - 360.0F;
+			}
+		} else if (f >= -540.0F) {
+			return f + 360.0F;
 		}
 		if ((f %= 360.0F) >= 180.0F) {
 			f -= 360.0F;
@@ -178,12 +189,19 @@ public abstract class MathHelperM {
 
 	/**
 	 * @author Starlev
-	 * @reason Skips double remainder calculation when the angle is already normalized to [-180, 180).
+	 * @reason Fast path avoids double remainder in [-540, 540), matching modern MthM.
 	 */
 	@Overwrite
 	public static double wrapAngleTo180_double(double d) {
-		if (d >= -180.0D && d < 180.0D) {
-			return d;
+		if (d >= -180.0D) {
+			if (d < 180.0D) {
+				return d;
+			}
+			if (d < 540.0D) {
+				return d - 360.0D;
+			}
+		} else if (d >= -540.0D) {
+			return d + 360.0D;
 		}
 		if ((d %= 360.0D) >= 180.0D) {
 			d -= 360.0D;

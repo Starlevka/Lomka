@@ -24,7 +24,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -41,12 +40,6 @@ public abstract class BlockBehaviourM {
     @Shadow private BlockBehaviour.BlockStateBase.@Nullable Cache cache;
     //?}
 
-    //? if >=1.20 {
-    @Shadow private @Nullable FluidState fluidState;
-    //?} else {
-    /*@Shadow public abstract FluidState getFluidState();
-    *///?}
-
     @Shadow public abstract Block getBlock();
     @Shadow protected abstract BlockState asState();
 
@@ -56,13 +49,7 @@ public abstract class BlockBehaviourM {
      */
     @Overwrite
     public VoxelShape getCollisionShape(BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (this.cache != null && context == CollisionContext.empty()
-                //? if >=1.20 {
-                && this.fluidState.isEmpty()
-                //?} else {
-                /*&& this.getFluidState().isEmpty()
-                *///?}
-        ) {
+        if (this.cache != null && context == CollisionContext.empty()) {
             return this.cache.collisionShape;
         }
         return ((BlockBehaviourA) (Object) this.getBlock()).invokeGetCollisionShape(this.asState(), level, pos, context);
